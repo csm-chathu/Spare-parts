@@ -20,7 +20,7 @@
           class="text-xs text-gray-500 hover:text-red-600 underline whitespace-nowrap">Clear filters</button>
       </div>
       <button @click="openCreate" class="btn-primary flex items-center gap-2 shrink-0">
-        <PlusIcon class="w-4 h-4" /> Add Part
+        <PlusIcon class="w-4 h-4" /> Add New Part
       </button>
     </div>
 

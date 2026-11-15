@@ -2,7 +2,7 @@
   <div class="space-y-4">
     <div class="flex justify-end">
       <button @click="openCreate" class="btn-primary flex items-center gap-2">
-        <PlusIcon class="w-4 h-4" /> Add Category
+        <PlusIcon class="w-4 h-4" /> Add New Category
       </button>
     </div>
 
