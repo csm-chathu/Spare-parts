@@ -183,12 +183,16 @@ async function submit() {
   saving.value = true
   error.value  = ''
   try {
+    const idFields = ['part_category_id','part_brand_id','quality_type_id','supplier_id','vehicle_type_id','brand_id','model_id']
+    const payload = { ...form }
+    idFields.forEach(f => { if (payload[f] === '') payload[f] = null })
+
     let savedProduct
     if (props.product) {
-      const { data } = await axios.put(`/api/products/${props.product.id}`, form)
+      const { data } = await axios.put(`/api/products/${props.product.id}`, payload)
       savedProduct = data
     } else {
-      const { data } = await axios.post('/api/products', form)
+      const { data } = await axios.post('/api/products', payload)
       savedProduct = data
     }
     emit('saved', { product: savedProduct, isNew: !props.product })
