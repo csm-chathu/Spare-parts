@@ -52,16 +52,6 @@
               <textarea v-model="form.description" rows="2" class="form-input"></textarea>
             </div>
 
-            <SmartImageUploader
-              ref="productImageUploader"
-              v-model="productImages"
-              label="Part Image"
-              :multiple="false"
-              :max-items="1"
-              folder="spare-parts/products"
-              :tags="['product']"
-            />
-
             <div class="flex items-center gap-2">
               <input id="active" type="checkbox" v-model="form.is_active" class="rounded text-blue-600" />
               <label for="active" class="text-sm text-gray-700">Active</label>
@@ -74,15 +64,15 @@
             <div class="space-y-4">
               <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Vehicle</p>
               <div>
-                <label class="form-label">Vehicle Type *</label>
+                <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Vehicle Type</label>
                 <SearchableSelect v-model="form.vehicle_type_id" :options="vehicleTypes" placeholder="Search vehicle type…" @update:modelValue="onVehicleTypeChange" />
               </div>
               <div>
-                <label class="form-label">Brand *</label>
+                <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Brand</label>
                 <SearchableSelect v-model="form.brand_id" :options="filteredBrands" placeholder="Search brand…" @update:modelValue="onBrandChange" />
               </div>
               <div>
-                <label class="form-label">Vehicle Model *</label>
+                <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Vehicle Model</label>
                 <SearchableSelect v-model="form.model_id" :options="filteredModels" placeholder="Search model…" />
               </div>
             </div>
@@ -130,8 +120,8 @@
 
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue'
+
 import axios from 'axios'
-import SmartImageUploader from '@/components/SmartImageUploader.vue'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 
 const props = defineProps({
@@ -158,8 +148,6 @@ const form = reactive({
 
 const saving = ref(false)
 const error  = ref('')
-const productImages = ref([])
-const productImageUploader = ref(null)
 
 const filteredBrands = computed(() => {
   if (!form.vehicle_type_id) return props.brands
@@ -188,11 +176,6 @@ function onBrandChange() {
 onMounted(() => {
   if (props.product) {
     Object.assign(form, props.product)
-    productImages.value = props.product.image
-      ? [{ url: props.product.image, public_id: props.product.image_public_id || null }]
-      : []
-  } else {
-    productImages.value = []
   }
 })
 
@@ -200,14 +183,6 @@ async function submit() {
   saving.value = true
   error.value  = ''
   try {
-    if (productImageUploader.value) {
-      await productImageUploader.value.uploadPending()
-    }
-
-    const imageMeta = productImages.value[0] || null
-    form.image_url       = imageMeta?.url || null
-    form.image_public_id = imageMeta?.public_id || null
-
     let savedProduct
     if (props.product) {
       const { data } = await axios.put(`/api/products/${props.product.id}`, form)
