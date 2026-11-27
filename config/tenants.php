@@ -16,6 +16,9 @@ return [
         'hero-spare.lumac.cc' => [
             'db_database' => 'hero_spare',
         ],
+        'bokundara-spare.lumac.cc' => [
+            'db_database' => 'bokundara_spare',
+        ],
     ],
 
     // Shared DB credentials (override per-tenant if needed)
