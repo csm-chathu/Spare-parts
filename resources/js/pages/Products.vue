@@ -340,11 +340,11 @@ function printProductBarcode(product, qty = 1) {
 <head>
   <meta charset="utf-8">
   <style>
-    @media print { @page { size: 1.181in 0.787in landscape; margin: 0; } }
+    @media print { @page { size: 40mm 20mm landscape; margin: 0; } }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 30mm; background: #fff;
+    html, body { width: 40mm; background: #fff;
       font-family: Arial, Helvetica, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .label { width: 30mm; height: 20mm; padding: 2mm 1.5mm 0.5mm;
+    .label { width: 40mm; height: 20mm; padding: 2mm 1.5mm 0.5mm;
       display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden;
       page-break-after: always; }
     .name { font-size: 6.5pt; font-weight: 700; width: 100%; text-align: center; line-height: 1.2; flex-shrink: 0; word-break: break-word; }
