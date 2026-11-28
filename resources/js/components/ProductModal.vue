@@ -64,15 +64,15 @@
             <div class="space-y-4">
               <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Vehicle</p>
               <div>
-                <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Vehicle Type</label>
+                <label class="form-label">Vehicle Type</label>
                 <SearchableSelect v-model="form.vehicle_type_id" :options="vehicleTypes" placeholder="Search vehicle type…" @update:modelValue="onVehicleTypeChange" />
               </div>
               <div>
-                <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Brand</label>
+                <label class="form-label">Brand</label>
                 <SearchableSelect v-model="form.brand_id" :options="filteredBrands" placeholder="Search brand…" @update:modelValue="onBrandChange" />
               </div>
               <div>
-                <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Vehicle Model</label>
+                <label class="form-label">Vehicle Model</label>
                 <SearchableSelect v-model="form.model_id" :options="filteredModels" placeholder="Search model…" />
               </div>
             </div>
@@ -85,15 +85,19 @@
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Purchase Price (LKR)*</label>
+                  <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Purchase Price (LKR)</label>
                   <input v-model="form.purchase_price" type="number" step="0.01" min="0" required class="form-input" />
                 </div>
                 <div>
-                  <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Selling Price (LKR)*</label>
+                  <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Selling Price (LKR)</label>
                   <input v-model="form.selling_price" type="number" step="0.01" min="0" required class="form-input" />
                 </div>
                 <div>
-                  <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Stock Quantity *</label>
+                  <label class="form-label">Our Price (LKR)</label>
+                  <input v-model="form.our_price" type="number" step="0.01" min="0" class="form-input" placeholder="0.00" />
+                </div>
+                <div>
+                  <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Stock Quantity</label>
                   <input v-model="form.stock_quantity" type="number" min="0" required class="form-input" />
                 </div>
                 <div>
@@ -141,7 +145,7 @@ const form = reactive({
   part_category_id: '', part_brand_id: '', quality_type_id: '',
   vehicle_type_id: '', brand_id: '', model_id: '',
   supplier_id: '', rack_location: '',
-  purchase_price: '', selling_price: '',
+  purchase_price: '', selling_price: '', our_price: '',
   stock_quantity: 0, min_stock_level: 5,
   is_active: true,
 })

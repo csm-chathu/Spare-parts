@@ -13,7 +13,7 @@ class Product extends Model
     protected $fillable = [
         'vehicle_type_id', 'brand_id', 'model_id', 'part_category_id', 'quality_type_id',
         'supplier_id', 'branch_id', 'sku', 'barcode', 'name', 'part_number', 'part_brand_id', 'description',
-        'purchase_price', 'selling_price', 'stock_quantity',
+        'purchase_price', 'selling_price', 'our_price', 'stock_quantity',
         'min_stock_level', 'rack_location', 'is_active', 'image', 'image_public_id',
     ];
 
@@ -21,6 +21,7 @@ class Product extends Model
         'is_active'      => 'boolean',
         'purchase_price' => 'float',
         'selling_price'  => 'float',
+        'our_price'      => 'float',
     ];
 
     public function supplier()
