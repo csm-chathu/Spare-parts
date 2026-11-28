@@ -429,7 +429,7 @@ import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
 import QRCode from 'qrcode'
-import { ArrowLeftIcon, PrinterIcon, ArrowPathIcon, CheckCircleIcon, PencilSquareIcon } from '@heroicons/vue/24/outline'
+import { ArrowLeftIcon, PrinterIcon, ArrowPathIcon, CheckCircleIcon, PencilSquareIcon, ArrowUturnLeftIcon } from '@heroicons/vue/24/outline'
 import { fmtDate } from '../utils/date.js'
 
 const WHATSAPP_URL = 'https://wa.me/94764643050'
@@ -466,6 +466,64 @@ const settleModal  = ref(false)
 const settling     = ref(false)
 const settleError  = ref('')
 const settleForm   = ref({ payment_method: 'cash', payment_amount: 0, delivered_at: '' })
+
+// ── Return / Refund ─────────────────────────────────────────────────────────
+const showReturnModal  = ref(false)
+const returnItemRows   = ref([])
+const returnForm       = ref({ reason: '', refund_method: 'cash' })
+const processingReturn = ref(false)
+const returnError      = ref('')
+const returnSuccess    = ref('')
+
+const returnMethods = [
+  { value: 'cash',           label: 'Cash',           activeClass: 'bg-green-600 text-white border-green-600' },
+  { value: 'card',           label: 'Card',           activeClass: 'bg-blue-600 text-white border-blue-600' },
+  { value: 'bank_transfer',  label: 'Bank Transfer',  activeClass: 'bg-indigo-600 text-white border-indigo-600' },
+  { value: 'store_credit',   label: 'Store Credit',   activeClass: 'bg-purple-600 text-white border-purple-600' },
+]
+
+const returnTotal = computed(() =>
+  returnItemRows.value.filter(i => i.included).reduce((s, i) => s + i.unit_price * i.return_qty, 0)
+)
+
+function openReturnModal() {
+  returnItemRows.value = (sale.value?.items ?? []).map(i => ({
+    sale_item_id: i.id,
+    description:  i.description || i.product?.name || 'Item',
+    unit_price:   i.our_price || i.unit_price,
+    max_qty:      i.quantity,
+    return_qty:   1,
+    included:     false,
+  }))
+  returnForm.value = { reason: '', refund_method: 'cash' }
+  returnError.value   = ''
+  returnSuccess.value = ''
+  showReturnModal.value = true
+}
+
+async function processReturn() {
+  processingReturn.value = true
+  returnError.value = ''
+  try {
+    await axios.post('/api/sale-returns', {
+      sale_id:       sale.value.id,
+      reason:        returnForm.value.reason,
+      refund_method: returnForm.value.refund_method,
+      items: returnItemRows.value.filter(i => i.included).map(i => ({
+        sale_item_id: i.sale_item_id,
+        quantity:     i.return_qty,
+      })),
+    })
+    returnSuccess.value = 'Return processed successfully.'
+    const { data } = await axios.get(`/api/sales/${sale.value.id}`)
+    sale.value = data
+    setTimeout(() => { showReturnModal.value = false }, 1500)
+  } catch (e) {
+    returnError.value = e.response?.data?.message ?? 'Failed to process return.'
+  } finally {
+    processingReturn.value = false
+  }
+}
 
 // SMS
 const smsModal    = ref(false)
