@@ -60,17 +60,22 @@ class FeatureSeeder extends Seeder
             $roles = $feature['roles'];
             unset($feature['roles']);
 
-            $feature['created_at'] = $now;
-            $feature['updated_at'] = $now;
+            $existing = DB::table('features')->where('key', $feature['key'])->first();
+            if ($existing) {
+                DB::table('features')->where('key', $feature['key'])->update(array_merge($feature, ['updated_at' => $now]));
+                $id = $existing->id;
+            } else {
+                $feature['created_at'] = $now;
+                $feature['updated_at'] = $now;
+                $id = DB::table('features')->insertGetId($feature);
+            }
 
-            $id = DB::table('features')->insertGetId($feature);
-
+            DB::table('role_features')->where('feature_id', $id)->delete();
             $pivotRows = array_map(fn($role) => [
                 'role'       => $role,
                 'feature_id' => $id,
                 'can_view'   => true,
             ], $roles);
-
             DB::table('role_features')->insert($pivotRows);
         }
     }

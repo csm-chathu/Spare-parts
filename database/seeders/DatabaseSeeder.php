@@ -30,10 +30,10 @@ class DatabaseSeeder extends Seeder
             ['email' => 'admin@siril-motors.com'],
             [
                 'name'      => 'Admin User',
+                'username'  => 'admin',
                 'password'  => Hash::make('password'),
                 'role'      => 'admin',
                 'branch_id' => $mainBranch->id,
-                
                 'can_delete_transactions' => true,
             ]
         );
@@ -42,10 +42,10 @@ class DatabaseSeeder extends Seeder
             ['email' => 'manager@siril-motors.com'],
             [
                 'name'      => 'Manager User',
+                'username'  => 'manager',
                 'password'  => Hash::make('password'),
                 'role'      => 'manager',
                 'branch_id' => $mainBranch->id,
-                
                 'can_delete_transactions' => false,
             ]
         );
@@ -54,10 +54,10 @@ class DatabaseSeeder extends Seeder
             ['email' => 'staff@siril-motors.com'],
             [
                 'name'      => 'Staff User',
+                'username'  => 'staff',
                 'password'  => Hash::make('password'),
                 'role'      => 'staff',
                 'branch_id' => $downtownBranch->id,
-                
                 'can_delete_transactions' => false,
             ]
         );
