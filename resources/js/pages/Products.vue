@@ -361,16 +361,16 @@ function printProductBarcode(product, qty = 1) {
   </div>`
 
   const twoUp = opts.twoUp
-  const pageW = twoUp ? '80mm' : '40mm'
+  const pageW = twoUp ? '80.6mm' : '40mm'
 
-  // For 2-up: pair labels into rows of 2
+  // For 2-up: pair labels into rows of 2 with 0.6mm gap
   let bodyHtml
   if (twoUp) {
     const labels = Array(qty).fill(labelHtml)
     const rows = []
     for (let i = 0; i < labels.length; i += 2) {
-      const pair = labels.slice(i, i + 2)
-      rows.push(`<div class="row">${pair.join('')}</div>`)
+      const second = labels[i + 1] ?? ''
+      rows.push(`<div class="row">${labels[i]}<div class="gap"></div>${second}</div>`)
     }
     bodyHtml = rows.join('')
   } else {
@@ -389,15 +389,16 @@ function printProductBarcode(product, qty = 1) {
       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .row { display: flex; flex-direction: row; width: ${pageW}; height: 20mm;
       page-break-after: always; break-after: page; }
+    .gap { width: 0.6mm; height: 20mm; flex-shrink: 0; }
     .label { width: 40mm; height: 20mm; padding: 1.5mm 1mm 1mm 1.5mm;
-      display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; overflow: hidden; }
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; }
     ${twoUp ? '' : '.label { page-break-after: always; break-after: page; }'}
-    .name { font-size: 8pt; font-weight: 700; width: 100%; text-align: left; line-height: 1.2; flex-shrink: 0; word-break: break-word; }
+    .name { font-size: 8pt; font-weight: 700; width: 100%; text-align: center; line-height: 1.2; flex-shrink: 0; word-break: break-word; }
     .brand-model { font-size: 6.5pt; color: #333; white-space: nowrap; overflow: hidden;
-      text-overflow: ellipsis; width: 100%; text-align: left; line-height: 1.2; flex-shrink: 0; }
-    svg { width: 100%; height: 8mm; display: block; flex-shrink: 0; margin: 0; }
-    .sku { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.5px; text-align: left; margin-top: 0.2mm; line-height: 1; }
-    .price { font-size: 8pt; font-weight: 700; text-align: left; line-height: 1; margin-top: 0.3mm; }
+      text-overflow: ellipsis; width: 100%; text-align: center; line-height: 1.2; flex-shrink: 0; }
+    svg { width: 100%; height: 8mm; display: block; flex-shrink: 0; margin: 0 auto; }
+    .sku { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.5px; text-align: center; margin-top: 0.2mm; line-height: 1; }
+    .price { font-size: 8pt; font-weight: 700; text-align: center; line-height: 1; margin-top: 0.3mm; }
   </style>
 </head>
 <body>
