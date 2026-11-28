@@ -53,6 +53,7 @@ class SaleController extends Controller
             'items.*.description' => 'nullable|string|max:255',
             'items.*.quantity'    => 'required|integer|min:1',
             'items.*.unit_price'  => 'required|numeric|min:0',
+            'items.*.our_price'   => 'nullable|numeric|min:0',
             'items.*.discount'    => 'nullable|numeric|min:0',
             'discount'            => 'nullable|numeric|min:0',
             'tax'                 => 'nullable|numeric|min:0',
@@ -89,14 +90,17 @@ class SaleController extends Controller
                     }
                 }
 
-                $qty         = $item['quantity'];
-                $unitPrice   = $item['unit_price'];
-                $itemDisc    = $item['discount'] ?? 0;
-                $lineTotal   = ($unitPrice * $qty) - $itemDisc;
+                $qty            = $item['quantity'];
+                $unitPrice      = $item['unit_price'];
+                $ourPrice       = $item['our_price'] ?? null;
+                $effectivePrice = $ourPrice ?: $unitPrice;
+                $itemDisc       = $item['discount'] ?? 0;
+                $lineTotal      = ($effectivePrice * $qty) - $itemDisc;
                 $description = $item['description'] ?? ($product?->name ?? '');
 
+                $ourPrice    = $item['our_price'] ?? null;
                 $subtotal += $lineTotal;
-                $itemData[] = compact('product', 'itemType', 'description', 'qty', 'unitPrice', 'itemDisc', 'lineTotal');
+                $itemData[] = compact('product', 'itemType', 'description', 'qty', 'unitPrice', 'ourPrice', 'itemDisc', 'lineTotal');
             }
 
             $discount          = $data['discount'] ?? 0;
@@ -170,6 +174,7 @@ class SaleController extends Controller
                     'description' => $i['description'],
                     'quantity'    => $i['qty'],
                     'unit_price'  => $i['unitPrice'],
+                    'our_price'   => $i['ourPrice'] ?? null,
                     'discount'    => $i['itemDisc'],
                     'total'       => $i['lineTotal'],
                 ]);
@@ -373,6 +378,7 @@ class SaleController extends Controller
             'items.*.description' => 'nullable|string|max:255',
             'items.*.quantity'    => 'required|integer|min:1',
             'items.*.unit_price'  => 'required|numeric|min:0',
+            'items.*.our_price'   => 'nullable|numeric|min:0',
             'items.*.discount'    => 'nullable|numeric|min:0',
             'discount'            => 'nullable|numeric|min:0',
             'tax'                 => 'nullable|numeric|min:0',
@@ -392,10 +398,12 @@ class SaleController extends Controller
             $itemData = [];
 
             foreach ($data['items'] as $item) {
-                $qty         = $item['quantity'];
-                $unitPrice   = $item['unit_price'];
-                $itemDisc    = $item['discount'] ?? 0;
-                $lineTotal   = ($unitPrice * $qty) - $itemDisc;
+                $qty            = $item['quantity'];
+                $unitPrice      = $item['unit_price'];
+                $ourPrice       = $item['our_price'] ?? null;
+                $effectivePrice = $ourPrice ?: $unitPrice;
+                $itemDisc       = $item['discount'] ?? 0;
+                $lineTotal      = ($effectivePrice * $qty) - $itemDisc;
                 $product     = !empty($item['product_id']) ? Product::find($item['product_id']) : null;
                 $description = $item['description'] ?? ($product?->name ?? '');
                 $subtotal += $lineTotal;

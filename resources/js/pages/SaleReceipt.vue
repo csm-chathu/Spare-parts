@@ -46,6 +46,12 @@
 
     
 
+        <!-- Return Items -->
+        <button v-if="sale && !sale.is_draft && sale.payment_status !== 'refunded'" @click="openReturnModal"
+          class="inline-flex items-center gap-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium text-sm shadow-sm transition-colors">
+          <ArrowUturnLeftIcon class="w-4 h-4" /> Return Items
+        </button>
+
         <!-- Send SMS -->
         <button v-if="sale" @click="openSmsModal"
           class="inline-flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium text-sm shadow-sm transition-colors">
@@ -140,24 +146,31 @@
 
           <!-- ITEMS -->
           <div style="font-size:10px;">
-            <div style="display:flex; font-weight:bold; border-bottom:1px solid #333; padding-bottom:3px; margin-bottom:3px;">
-              <span style="flex:1;">Item</span>
-              <span style="width:28px; text-align:center;">Qty</span>
-              <span style="width:54px; text-align:right;">Price</span>
-              <span style="width:58px; text-align:right;">Total</span>
+            <div style="border-bottom:1px solid #333; padding-bottom:3px; margin-bottom:3px;">
+              <div style="display:flex; font-weight:bold;">
+                <span style="flex:1;">Item</span>
+                <span style="width:28px; text-align:center;">Qty</span>
+                <span style="width:50px; text-align:right;">Price</span>
+                <span style="width:50px; text-align:right;">Our</span>
+                <span style="width:54px; text-align:right;">Total</span>
+              </div>
             </div>
-            <div v-for="item in sale.items" :key="item.id" style="margin-bottom:5px;">
-              <div style="display:flex; align-items:baseline;">
-                <span style="flex:1; font-weight:bold; word-break:break-word; padding-right:4px;">{{ item.description || item.product?.name || 'Item' }}</span>
+            <div v-for="item in sale.items" :key="item.id" style="margin-bottom:6px;">
+              <!-- Line 1: item name -->
+              <div style="font-weight:bold; word-break:break-word; margin-bottom:2px;">
+                {{ item.description || item.product?.name || 'Item' }}
+                <span v-if="item.product?.sku" style="font-weight:normal; color:#777; font-size:9px; margin-left:4px;">{{ item.product.sku }}</span>
+              </div>
+              <!-- Line 2: qty / prices -->
+              <div style="display:flex; align-items:baseline; color:#333;">
+                <span style="flex:1;"></span>
                 <span style="width:28px; text-align:center;">{{ item.quantity }}</span>
-                <span style="width:54px; text-align:right;">{{ lkr(item.unit_price) }}</span>
-                <span style="width:58px; text-align:right; font-weight:bold;">{{ lkr(item.total) }}</span>
+                <span style="width:50px; text-align:right;">{{ lkr(item.unit_price) }}</span>
+                <span style="width:50px; text-align:right; color:#777;">{{ item.our_price ? lkr(item.our_price) : '—' }}</span>
+                <span style="width:54px; text-align:right; font-weight:bold;">{{ lkr(item.total) }}</span>
               </div>
-              <div style="color:#555; font-size:9px; padding-left:2px; line-height:1.3;">
-                <span v-if="item.product?.sku">{{ item.product.sku }}</span>
-              </div>
-              <div v-if="Number(item.discount) > 0" style="font-size:9px; color:#555; padding-left:2px;">
-                Item Disc: -{{ lkr(item.discount) }}
+              <div v-if="Number(item.discount) > 0" style="font-size:9px; color:#555; text-align:right;">
+                Disc: -{{ lkr(item.discount) }}
               </div>
             </div>
           </div>
@@ -213,11 +226,7 @@
             <div style="font-weight:bold;">*** Thank You! Come Again ***</div>
           </div>
 
-          <!-- QR CODE -->
-          <div style="display:flex; flex-direction:column; align-items:center; margin:6px 0 2px;">
-            <img v-if="qrDataUrl" :src="qrDataUrl" style="width:64px; height:64px;" />
-            <div style="font-size:10px; font-weight:bold; letter-spacing:0.5px; margin-top:4px;">lumac.lk | 076 464 3050</div>
-          </div>
+          <div style="text-align:center; font-size:10px; font-weight:bold; letter-spacing:0.5px; margin:4px 0 2px;">lumac.lk | 076 464 3050</div>
 
         </div>
       </div>
@@ -232,6 +241,97 @@
     </div>
 
     <!-- Settle Modal (accessible from receipt page for pending bookings) -->
+    <!-- ── Return Items Modal ── -->
+    <teleport to="body">
+      <div v-if="showReturnModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 no-print" @mousedown.self="showReturnModal = false">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl flex flex-col overflow-hidden" style="max-height:85vh">
+          <!-- Header -->
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+            <div>
+              <h3 class="text-base font-bold text-gray-800">Return Items</h3>
+              <p class="text-xs text-gray-400 mt-0.5">{{ sale?.invoice_number }}</p>
+            </div>
+            <button @click="showReturnModal = false" class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500">✕</button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+            <!-- Items -->
+            <div>
+              <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Select Items to Return</p>
+              <div class="border border-gray-200 rounded-xl overflow-hidden">
+                <div class="grid grid-cols-12 gap-2 px-4 py-2 bg-gray-50 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                  <div class="col-span-1"></div>
+                  <div class="col-span-5">Item</div>
+                  <div class="col-span-2 text-center">Sold</div>
+                  <div class="col-span-2 text-center">Return Qty</div>
+                  <div class="col-span-2 text-right">Refund</div>
+                </div>
+                <div v-for="(item, i) in returnItemRows" :key="item.sale_item_id"
+                  class="grid grid-cols-12 gap-2 items-center px-4 py-3 border-b border-gray-100 last:border-0"
+                  :class="item.included ? 'bg-red-50' : ''">
+                  <div class="col-span-1">
+                    <input type="checkbox" v-model="item.included" class="rounded" />
+                  </div>
+                  <div class="col-span-5">
+                    <p class="text-sm font-medium text-gray-800 truncate">{{ item.description }}</p>
+                    <p class="text-[10px] text-gray-400">LKR {{ lkr(item.unit_price) }} each</p>
+                  </div>
+                  <div class="col-span-2 text-center text-sm text-gray-600">{{ item.max_qty }}</div>
+                  <div class="col-span-2">
+                    <input v-model.number="item.return_qty" type="number" :min="1" :max="item.max_qty"
+                      :disabled="!item.included"
+                      class="w-full text-center text-sm rounded-lg border border-gray-200 px-2 py-1 focus:outline-none focus:border-red-400 disabled:opacity-40" />
+                  </div>
+                  <div class="col-span-2 text-right text-sm font-bold" :class="item.included ? 'text-red-600' : 'text-gray-300'">
+                    {{ item.included ? 'LKR ' + lkr(item.unit_price * item.return_qty) : '—' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Refund method -->
+            <div>
+              <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Refund Method</p>
+              <div class="flex gap-2 flex-wrap">
+                <button v-for="m in returnMethods" :key="m.value" @click="returnForm.refund_method = m.value" type="button"
+                  class="px-4 py-2 rounded-xl text-sm font-semibold transition-all border"
+                  :class="returnForm.refund_method === m.value ? m.activeClass : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400'">
+                  {{ m.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Reason -->
+            <div>
+              <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Reason</p>
+              <textarea v-model="returnForm.reason" rows="2" class="form-input w-full text-sm resize-none" placeholder="e.g. Wrong part, defective item…"></textarea>
+            </div>
+
+            <p v-if="returnError" class="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{{ returnError }}</p>
+            <p v-if="returnSuccess" class="text-sm text-green-700 bg-green-50 px-3 py-2 rounded-lg flex items-center gap-2">
+              <CheckCircleIcon class="w-4 h-4 shrink-0" /> Return processed successfully! Stock restocked.
+            </p>
+          </div>
+
+          <!-- Footer -->
+          <div class="shrink-0 border-t border-gray-100 px-6 py-4 flex items-center justify-between bg-gray-50">
+            <div>
+              <p class="text-xs text-gray-400 uppercase font-semibold">Total Refund</p>
+              <p class="text-2xl font-black text-red-600">LKR {{ lkr(returnTotal) }}</p>
+            </div>
+            <div class="flex gap-2">
+              <button @click="showReturnModal = false" class="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-100 font-medium">Cancel</button>
+              <button @click="processReturn" :disabled="processingReturn || returnTotal === 0 || returnSuccess"
+                class="px-6 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-bold flex items-center gap-2 transition-colors">
+                <ArrowPathIcon v-if="processingReturn" class="w-4 h-4 animate-spin" />
+                {{ processingReturn ? 'Processing…' : 'Process Return' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </teleport>
+
     <teleport to="body">
       <div v-if="settleModal" class="fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center no-print">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">

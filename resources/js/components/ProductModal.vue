@@ -61,19 +61,32 @@
           <!-- RIGHT: Vehicle + Stock & Pricing -->
           <div class="w-80 xl:w-96 shrink-0 px-6 py-5 space-y-5">
 
-            <div class="space-y-4">
-              <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Vehicle</p>
-              <div>
-                <label class="form-label">Vehicle Type</label>
-                <SearchableSelect v-model="form.vehicle_type_id" :options="vehicleTypes" placeholder="Search vehicle type…" @update:modelValue="onVehicleTypeChange" />
-              </div>
-              <div>
-                <label class="form-label">Brand</label>
-                <SearchableSelect v-model="form.brand_id" :options="filteredBrands" placeholder="Search brand…" @update:modelValue="onBrandChange" />
-              </div>
-              <div>
-                <label class="form-label">Vehicle Model</label>
-                <SearchableSelect v-model="form.model_id" :options="filteredModels" placeholder="Search model…" />
+            <!-- Vehicle accordion -->
+            <div class="border border-gray-200 rounded-lg overflow-hidden">
+              <button type="button" @click="vehicleOpen = !vehicleOpen"
+                class="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 hover:bg-gray-100 transition-colors">
+                <div class="flex items-center gap-2">
+                  <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Vehicle</p>
+                  <span v-if="form.vehicle_type_id || form.brand_id || form.model_id"
+                    class="text-[10px] bg-blue-100 text-blue-600 font-semibold px-1.5 py-0.5 rounded-full">filled</span>
+                </div>
+                <svg class="w-4 h-4 text-gray-400 transition-transform" :class="vehicleOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              <div v-if="vehicleOpen" class="px-4 py-4 space-y-4 border-t border-gray-200">
+                <div>
+                  <label class="form-label">Vehicle Type</label>
+                  <SearchableSelect v-model="form.vehicle_type_id" :options="vehicleTypes" placeholder="Search vehicle type…" @update:modelValue="onVehicleTypeChange" />
+                </div>
+                <div>
+                  <label class="form-label">Brand</label>
+                  <SearchableSelect v-model="form.brand_id" :options="filteredBrands" placeholder="Search brand…" @update:modelValue="onBrandChange" />
+                </div>
+                <div>
+                  <label class="form-label">Vehicle Model</label>
+                  <SearchableSelect v-model="form.model_id" :options="filteredModels" placeholder="Search model…" />
+                </div>
               </div>
             </div>
 
@@ -150,7 +163,8 @@ const form = reactive({
   is_active: true,
 })
 
-const saving = ref(false)
+const saving      = ref(false)
+const vehicleOpen = ref(false)
 const error  = ref('')
 
 const filteredBrands = computed(() => {
@@ -180,6 +194,9 @@ function onBrandChange() {
 onMounted(() => {
   if (props.product) {
     Object.assign(form, props.product)
+    if (props.product.vehicle_type_id || props.product.brand_id || props.product.model_id) {
+      vehicleOpen.value = true
+    }
   }
 })
 

@@ -19,6 +19,17 @@
 
       <!-- Nav (DB-driven, grouped by feature.group) -->
       <nav class="flex-1 py-4 overflow-y-auto">
+        <!-- New Sale shortcut -->
+        <router-link to="/sales/new"
+          class="flex items-center gap-3 px-4 py-2.5 mx-2 mb-2 rounded-lg text-sm transition-colors font-semibold overflow-hidden"
+          :class="$route.name === 'sales.new'
+            ? 'bg-orange-500 text-white hover:bg-orange-600'
+            : 'bg-orange-500/20 text-orange-300 hover:bg-orange-500/40 hover:text-white'">
+          <PlusCircleIcon class="w-5 h-5 shrink-0" />
+          <span class="truncate">New Sale</span>
+          <span class="ml-auto shrink-0 text-[10px] font-bold bg-orange-400 text-white px-1.5 py-0.5 rounded-full leading-none">NEW</span>
+        </router-link>
+
         <template v-for="group in navGroups" :key="group.key">
           <template v-if="group.items.length">
             <div class="px-4 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider"
@@ -95,6 +106,7 @@ import {
   WrenchScrewdriverIcon, SquaresPlusIcon,
   ClipboardDocumentIcon, InboxArrowDownIcon, DocumentCurrencyDollarIcon,
   ArrowUturnLeftIcon, CreditCardIcon, ChartBarSquareIcon, QuestionMarkCircleIcon,
+  PlusCircleIcon,
 } from '@heroicons/vue/24/outline'
 
 const auth   = useAuthStore()

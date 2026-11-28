@@ -125,8 +125,11 @@ function open() {
   nextTick(() => {
     if (container.value) {
       const rect = container.value.getBoundingClientRect()
+      const dropdownH = 240 // max-h-56 ≈ 224px + padding
+      const spaceBelow = window.innerHeight - rect.bottom
+      const openUp = spaceBelow < dropdownH && rect.top > dropdownH
       dropdownPos.value = {
-        top:   rect.bottom + 4,
+        top:   openUp ? rect.top - dropdownH - 4 : rect.bottom + 4,
         left:  rect.left,
         width: rect.width,
       }

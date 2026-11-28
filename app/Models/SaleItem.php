@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 class SaleItem extends Model
 {
     protected $fillable = [
-        'sale_id', 'product_id', 'type', 'description', 'quantity', 'unit_price', 'discount', 'total',
+        'sale_id', 'product_id', 'type', 'description', 'quantity', 'unit_price', 'our_price', 'discount', 'total',
     ];
 
     protected $casts = [
         'unit_price' => 'float',
+        'our_price'  => 'float',
         'discount'   => 'float',
         'total'      => 'float',
     ];

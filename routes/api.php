@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\RentPaymentController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SalaryPaymentController;
 use App\Http\Controllers\Api\SaleController;
+use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShopSettingController;
 use App\Http\Controllers\Api\SmsController;
 use App\Http\Controllers\Api\SupplierController;
@@ -84,6 +85,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/sales/{sale}/settle',         [SaleController::class, 'settle']);
     Route::post('/sales/{sale}/send-sms',       [SaleController::class, 'sendSms']);
     Route::post('/sales/{sale}/finalize',       [SaleController::class, 'finalize']);
+    Route::apiResource('sale-returns', SaleReturnController::class)->only(['index', 'store', 'show']);
     Route::apiResource('purchases',    PurchaseController::class)->except(['update']);
     Route::post('purchases/{purchase}/receive',       [PurchaseController::class, 'receive']);
     Route::patch('purchases/{purchase}/cancel',       [PurchaseController::class, 'cancel']);
