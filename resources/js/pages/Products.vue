@@ -361,16 +361,16 @@ function printProductBarcode(product, qty = 1) {
   </div>`
 
   const twoUp = opts.twoUp
-  const pageW = twoUp ? '80.6mm' : '40mm'
+  const pageW = twoUp ? '80mm' : '40mm'
 
-  // For 2-up: pair labels into rows of 2 with 0.6mm gap
+  // For 2-up: pair labels into rows of 2
   let bodyHtml
   if (twoUp) {
     const labels = Array(qty).fill(labelHtml)
     const rows = []
     for (let i = 0; i < labels.length; i += 2) {
-      const second = labels[i + 1] ?? ''
-      rows.push(`<div class="row">${labels[i]}<div class="gap"></div>${second}</div>`)
+      const second = labels[i + 1] ?? '<div class="label"></div>'
+      rows.push(`<div class="row">${labels[i]}${second}</div>`)
     }
     bodyHtml = rows.join('')
   } else {
@@ -389,7 +389,6 @@ function printProductBarcode(product, qty = 1) {
       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .row { display: flex; flex-direction: row; width: ${pageW}; height: 20mm;
       page-break-after: always; break-after: page; }
-    .gap { width: 0.6mm; height: 20mm; flex-shrink: 0; }
     .label { width: 40mm; height: 20mm; padding: 1.5mm 1mm 1mm 1.5mm;
       display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; }
     ${twoUp ? '' : '.label { page-break-after: always; break-after: page; }'}
