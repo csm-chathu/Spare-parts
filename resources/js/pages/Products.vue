@@ -49,6 +49,10 @@
           <label class="flex items-center gap-1.5 cursor-pointer select-none">
             <input type="checkbox" v-model="printOptions.price" class="accent-emerald-600" /> Price
           </label>
+          <span class="border-l border-gray-300 h-4"></span>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none font-medium text-emerald-700">
+            <input type="checkbox" v-model="printOptions.twoUp" class="accent-emerald-600" /> 2 per row (80mm)
+          </label>
         </div>
         <div class="overflow-x-auto">
         <table class="w-full">
@@ -239,7 +243,7 @@ const page             = ref(1)
 const showModal        = ref(false)
 const printingId       = ref(null)
 const printQty         = ref({})
-const printOptions     = ref({ vehicleType: true, brand: true, model: true, price: true })
+const printOptions     = ref({ vehicleType: true, brand: true, model: true, price: true, twoUp: false })
 const editing          = ref(null)
 
 const hasActiveFilter = computed(() =>
@@ -324,7 +328,7 @@ function createBarcodeSvg(value) {
   JsBarcode(svg, value, {
     format: 'CODE128',
     width: 2,
-    height: 60,
+    height: 72,
     margin: 0,
     marginLeft: 3,
     marginRight: 3,
@@ -356,28 +360,48 @@ function printProductBarcode(product, qty = 1) {
     ${opts.price ? `<div class="price">LKR ${safePrice}</div>` : ''}
   </div>`
 
+  const twoUp = opts.twoUp
+  const pageW = twoUp ? '80mm' : '40mm'
+
+  // For 2-up: pair labels into rows of 2
+  let bodyHtml
+  if (twoUp) {
+    const labels = Array(qty).fill(labelHtml)
+    const rows = []
+    for (let i = 0; i < labels.length; i += 2) {
+      const pair = labels.slice(i, i + 2)
+      rows.push(`<div class="row">${pair.join('')}</div>`)
+    }
+    bodyHtml = rows.join('')
+  } else {
+    bodyHtml = Array(qty).fill(labelHtml).join('')
+  }
+
   const html = `<!doctype html>
 <html>
 <head>
   <meta charset="utf-8">
   <style>
-    @media print { @page { size: 40mm 20mm landscape; margin: 0; } }
+    @page { size: ${pageW} 20mm; margin: 0; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 40mm; background: #fff;
-      font-family: Arial, Helvetica, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .label { width: 40mm; height: 20mm; padding: 2mm 1.5mm 0.5mm;
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden;
-      page-break-after: always; }
-    .name { font-size: 6.5pt; font-weight: 700; width: 100%; text-align: center; line-height: 1.2; flex-shrink: 0; word-break: break-word; }
-    .brand-model { font-size: 5.5pt; color: #555; white-space: nowrap; overflow: hidden;
-      text-overflow: ellipsis; width: 100%; text-align: center; line-height: 1.2; flex-shrink: 0; }
-    svg { width: 80%; height: 7mm; display: block; flex-shrink: 0; margin: 0 auto; }
-    .sku { font-size: 7pt; font-weight: 700; letter-spacing: 1px; text-align: center; margin-top: 0.3mm; line-height: 1; }
-    .price { font-size: 7pt; font-weight: 700; text-align: center; line-height: 1; margin-top: 0.5mm; }
+    html, body { width: ${pageW}; height: 20mm; margin: 0; padding: 0; background: #fff;
+      font-family: Arial, Helvetica, sans-serif;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .row { display: flex; flex-direction: row; width: ${pageW}; height: 20mm;
+      page-break-after: always; break-after: page; }
+    .label { width: 40mm; height: 20mm; padding: 1.5mm 1mm 1mm 1.5mm;
+      display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; overflow: hidden; }
+    ${twoUp ? '' : '.label { page-break-after: always; break-after: page; }'}
+    .name { font-size: 8pt; font-weight: 700; width: 100%; text-align: left; line-height: 1.2; flex-shrink: 0; word-break: break-word; }
+    .brand-model { font-size: 6.5pt; color: #333; white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; width: 100%; text-align: left; line-height: 1.2; flex-shrink: 0; }
+    svg { width: 100%; height: 8mm; display: block; flex-shrink: 0; margin: 0; }
+    .sku { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.5px; text-align: left; margin-top: 0.2mm; line-height: 1; }
+    .price { font-size: 8pt; font-weight: 700; text-align: left; line-height: 1; margin-top: 0.3mm; }
   </style>
 </head>
 <body>
-  ${Array(qty).fill(labelHtml).join('')}
+  ${bodyHtml}
 </body>
 </html>`
 

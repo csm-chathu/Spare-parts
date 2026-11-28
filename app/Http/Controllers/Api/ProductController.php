@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\QueryException;
 
 class ProductController extends Controller
 {
@@ -76,7 +77,11 @@ class ProductController extends Controller
         }
         unset($data['image_url']);
 
-        return response()->json(Product::create($data), 201);
+        try {
+            return response()->json(Product::create($data), 201);
+        } catch (QueryException $e) {
+            return response()->json(['message' => $this->friendlyDbError($e)], 422);
+        }
     }
 
     public function show(Product $product)
@@ -127,8 +132,12 @@ class ProductController extends Controller
         unset($data['image_url']);
 
         $this->authorizeBranch($product->branch_id);
-        $product->update($data);
-        return response()->json($product->fresh(['partCategory', 'qualityType', 'vehicleType', 'brand', 'model', 'supplier']));
+        try {
+            $product->update($data);
+            return response()->json($product->fresh(['partCategory', 'qualityType', 'vehicleType', 'brand', 'model', 'supplier']));
+        } catch (QueryException $e) {
+            return response()->json(['message' => $this->friendlyDbError($e)], 422);
+        }
     }
 
     public function destroy(Product $product)
@@ -152,5 +161,25 @@ class ProductController extends Controller
         if (!$user->isAdmin() && $user->branch_id !== $branchId) {
             abort(403, 'Forbidden for this branch.');
         }
+    }
+
+    private function friendlyDbError(QueryException $e): string
+    {
+        $msg = $e->getMessage();
+        if (str_contains($msg, 'Duplicate entry') && str_contains($msg, 'barcode')) {
+            return 'This barcode is already used by another product.';
+        }
+        if (str_contains($msg, 'Duplicate entry') && str_contains($msg, 'sku')) {
+            return 'SKU conflict — please try again.';
+        }
+        if (str_contains($msg, 'Cannot add or update a child row')) {
+            return 'One of the selected options is invalid or no longer exists.';
+        }
+        if (str_contains($msg, "Column 'vehicle_type_id' cannot be null")
+            || str_contains($msg, "Column 'brand_id' cannot be null")
+            || str_contains($msg, "Column 'model_id' cannot be null")) {
+            return 'Vehicle Type, Brand and Model are required.';
+        }
+        return 'Database error: ' . $e->errorInfo[2] ?? $msg;
     }
 }
