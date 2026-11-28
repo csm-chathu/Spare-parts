@@ -33,7 +33,24 @@
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
         </svg>
       </div>
-      <div v-else class="overflow-x-auto">
+      <div v-else>
+        <!-- Label print options -->
+        <div class="flex items-center gap-4 px-3 py-2 bg-gray-50 border border-gray-200 rounded-md mb-2 text-xs text-gray-600">
+          <span class="font-medium text-gray-500 shrink-0">Label includes:</span>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" v-model="printOptions.vehicleType" class="accent-emerald-600" /> Vehicle Type
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" v-model="printOptions.brand" class="accent-emerald-600" /> Brand
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" v-model="printOptions.model" class="accent-emerald-600" /> Model
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" v-model="printOptions.price" class="accent-emerald-600" /> Price
+          </label>
+        </div>
+        <div class="overflow-x-auto">
         <table class="w-full">
           <thead class="bg-gray-50 border-b border-gray-200">
             <tr>
@@ -136,6 +153,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
       <!-- Pagination -->
       <div class="px-4 py-3 border-t border-gray-200 flex items-center justify-between text-sm text-gray-600">
@@ -221,6 +239,7 @@ const page             = ref(1)
 const showModal        = ref(false)
 const printingId       = ref(null)
 const printQty         = ref({})
+const printOptions     = ref({ vehicleType: true, brand: true, model: true, price: true })
 const editing          = ref(null)
 
 const hasActiveFilter = computed(() =>
@@ -321,10 +340,12 @@ function printProductBarcode(product, qty = 1) {
   const barcodeSvg   = createBarcodeSvg(barcodeValue)
   const safeName     = (product.name ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   const safeBarcode  = barcodeValue.replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const safeVehicleType = (product.vehicle_type?.name ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const safeModel       = (product.model?.name ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const brandModel      = [safeVehicleType, safeModel].filter(Boolean).join(' · ')
-  const safePrice    = Number(product.selling_price).toLocaleString('en-LK', { minimumFractionDigits: 2 })
+  const opts = printOptions.value
+  const safeVehicleType = opts.vehicleType ? (product.vehicle_type?.name ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''
+  const safeBrand       = opts.brand       ? (product.brand?.name ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''
+  const safeModel       = opts.model       ? (product.model?.name ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''
+  const brandModel      = [safeVehicleType, safeBrand, safeModel].filter(Boolean).join(' · ')
+  const safePrice       = Number(product.selling_price).toLocaleString('en-LK', { minimumFractionDigits: 2 })
 
   const labelHtml = `
   <div class="label">
@@ -332,7 +353,7 @@ function printProductBarcode(product, qty = 1) {
     ${brandModel ? `<div class="brand-model">${brandModel}</div>` : ''}
     ${barcodeSvg}
     <div class="sku">${safeBarcode}</div>
-    <div class="price">LKR ${safePrice}</div>
+    ${opts.price ? `<div class="price">LKR ${safePrice}</div>` : ''}
   </div>`
 
   const html = `<!doctype html>
