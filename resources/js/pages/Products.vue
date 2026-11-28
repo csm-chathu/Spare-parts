@@ -363,15 +363,10 @@ function printProductBarcode(product, qty = 1) {
   const twoUp = opts.twoUp
   const pageW = twoUp ? '80mm' : '40mm'
 
-  // For 2-up: pair labels into rows of 2
+  // For 2-up: each qty prints as a row of 2 identical labels
   let bodyHtml
   if (twoUp) {
-    const labels = Array(qty).fill(labelHtml)
-    const rows = []
-    for (let i = 0; i < labels.length; i += 2) {
-      const second = labels[i + 1] ?? '<div class="label"></div>'
-      rows.push(`<div class="row">${labels[i]}${second}</div>`)
-    }
+    const rows = Array(qty).fill(`<div class="row">${labelHtml}${labelHtml}</div>`)
     bodyHtml = rows.join('')
   } else {
     bodyHtml = Array(qty).fill(labelHtml).join('')
