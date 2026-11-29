@@ -17,18 +17,23 @@
         </div>
       </div>
 
+      <!-- New Sale shortcut — fixed above scrollable nav -->
+      <div class="px-2 pt-2 pb-1 shrink-0">
+        <!-- gradient border wrapper -->
+        <div class="p-[1.5px] rounded-lg" style="background: linear-gradient(135deg, #a855f7, #3b82f6, #06b6d4, #ec4899);">
+          <router-link to="/sales/new"
+            class="flex items-center gap-3 px-4 py-2.5 rounded-[6px] text-sm font-semibold overflow-hidden transition-all text-white hover:brightness-110"
+            style="background: linear-gradient(135deg, #7c3aed, #2563eb, #0891b2, #db2777)">
+            <PlusCircleIcon class="w-5 h-5 shrink-0" />
+            <span class="truncate">New Sale</span>
+            <span class="ml-auto shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none"
+              style="background: linear-gradient(135deg, #a855f7, #3b82f6); color: white;">NEW</span>
+          </router-link>
+        </div>
+      </div>
+
       <!-- Nav (DB-driven, grouped by feature.group) -->
-      <nav class="flex-1 py-4 overflow-y-auto">
-        <!-- New Sale shortcut -->
-        <router-link to="/sales/new"
-          class="flex items-center gap-3 px-4 py-2.5 mx-2 mb-2 rounded-lg text-sm transition-colors font-semibold overflow-hidden"
-          :class="$route.name === 'sales.new'
-            ? 'bg-orange-500 text-white hover:bg-orange-600'
-            : 'bg-orange-500/20 text-orange-300 hover:bg-orange-500/40 hover:text-white'">
-          <PlusCircleIcon class="w-5 h-5 shrink-0" />
-          <span class="truncate">New Sale</span>
-          <span class="ml-auto shrink-0 text-[10px] font-bold bg-orange-400 text-white px-1.5 py-0.5 rounded-full leading-none">NEW</span>
-        </router-link>
+      <nav class="flex-1 py-2 overflow-y-auto">
 
         <template v-for="group in navGroups" :key="group.key">
           <template v-if="group.items.length">

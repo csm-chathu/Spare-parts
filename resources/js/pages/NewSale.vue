@@ -448,7 +448,7 @@
               <CheckCircleIcon v-if="!saving" class="w-5 h-5" />
               <ArrowPathIcon v-else class="w-5 h-5 animate-spin" />
               {{ saving ? 'Processing…' : 'Complete & Print' }}
-              <span class="text-xs opacity-70 font-normal">F10</span>
+              <span class="text-xs opacity-70 font-normal">F10 / F12</span>
             </button>
           </div>
           <p v-if="error" class="px-4 py-1 text-xs text-red-600 bg-red-50 text-center">{{ error }}</p>
@@ -867,12 +867,14 @@ async function submit(asDraft = false) {
 
 function onKeyShortcut(e) {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return
-  if (e.key === 'F1')  { e.preventDefault(); newItemDescRef.value?.focus() }
-  if (e.key === 'F2')  { e.preventDefault(); form.payment_method = 'cash';          onPaymentStatusChange() }
-  if (e.key === 'F3')  { e.preventDefault(); form.payment_method = 'card';   onPaymentStatusChange() }
-  if (e.key === 'F4')  { e.preventDefault(); form.payment_method = 'cheque'; onPaymentStatusChange() }
-  if (e.key === 'F10') { e.preventDefault(); if (!saving.value && form.items.length) submit(false) }
-  if (e.key === 'F11') { e.preventDefault(); if (!saving.value && form.items.length) submit(true)  }
+  if (e.key === 'F1')        { e.preventDefault(); newItemDescRef.value?.focus() }
+  if (e.key === 'F2')        { e.preventDefault(); form.payment_method = 'cash';   onPaymentStatusChange() }
+  if (e.key === 'F3')        { e.preventDefault(); form.payment_method = 'card';   onPaymentStatusChange() }
+  if (e.key === 'F4')        { e.preventDefault(); form.payment_method = 'cheque'; onPaymentStatusChange() }
+  if (e.key === 'Backspace') { e.preventDefault(); if (form.items.length) removeItem(form.items.length - 1) }
+  if (e.key === 'F10')       { e.preventDefault(); if (!saving.value && form.items.length) submit(false) }
+  if (e.key === 'F11')       { e.preventDefault(); if (!saving.value && form.items.length) submit(true)  }
+  if (e.key === 'F12')       { e.preventDefault(); if (!saving.value && form.items.length) submit(false) }
 }
 
 const CART_KEY = 'siril_pos_cart'
