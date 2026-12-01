@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\RentPaymentController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SalaryPaymentController;
 use App\Http\Controllers\Api\SaleController;
+use App\Http\Controllers\Api\CustomerBillController;
 use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShopSettingController;
 use App\Http\Controllers\Api\SmsController;
@@ -77,14 +78,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('job-cards/{jobCard}/items/{item}',[JobCardController::class, 'removeItem']);
     Route::post('job-cards/{jobCard}/complete',      [JobCardController::class, 'complete']);
 
+    Route::get('suppliers/{supplier}/products', [SupplierController::class, 'products']);
     Route::apiResource('suppliers',    SupplierController::class);
     Route::apiResource('products',     ProductController::class);
+    Route::patch('products/{product}/barcode', [ProductController::class, 'assignBarcode']);
     Route::apiResource('customers',    CustomerController::class);
     Route::apiResource('sales',        SaleController::class);
     Route::post('/sales/{sale}/settle-booking', [SaleController::class, 'settleBooking']);
     Route::post('/sales/{sale}/settle',         [SaleController::class, 'settle']);
     Route::post('/sales/{sale}/send-sms',       [SaleController::class, 'sendSms']);
     Route::post('/sales/{sale}/finalize',       [SaleController::class, 'finalize']);
+    Route::get('/sales/{sale}/customer-bill',   [CustomerBillController::class, 'show']);
+    Route::post('/sales/{sale}/customer-bill',  [CustomerBillController::class, 'store']);
     Route::apiResource('sale-returns', SaleReturnController::class)->only(['index', 'store', 'show']);
     Route::apiResource('purchases',    PurchaseController::class)->except(['update']);
     Route::post('purchases/{purchase}/receive',       [PurchaseController::class, 'receive']);

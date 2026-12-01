@@ -20,6 +20,14 @@
 
     <!-- ─── GRN RECORDS TAB ─── -->
     <div v-if="activeTab === 'grn'" class="card overflow-hidden p-0">
+      <div class="px-4 py-3 border-b flex flex-wrap gap-2">
+        <input v-model="grnSearch" @input="searchGRNs"
+          type="text" placeholder="Search by PO number or ref…"
+          class="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-300 w-56" />
+        <div class="w-52">
+          <SearchableSelect v-model="grnSupplier" :options="suppliers" placeholder="All Suppliers" @update:modelValue="searchGRNs" />
+        </div>
+      </div>
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead class="bg-gray-50 border-b">
@@ -44,7 +52,7 @@
                 <div v-if="grn.supplier_ref" class="text-xs text-gray-400">Ref: {{ grn.supplier_ref }}</div>
               </td>
               <td class="px-4 py-3 text-gray-600">{{ fmtDate(grn.purchased_at) }}</td>
-              <td class="px-4 py-3 text-right text-gray-700">{{ grn.items_count ?? '—' }}</td>
+              <td class="px-4 py-3 text-right text-gray-700">{{ grn.items_count ?? 0 }}</td>
               <td class="px-4 py-3 text-right font-semibold text-gray-800">{{ numFmt(grn.total) }}</td>
               <td class="px-4 py-3 text-center">
                 <span class="px-2 py-0.5 rounded-full text-xs font-semibold" :class="statusClass(grn.status)">
@@ -67,7 +75,7 @@
                 <span v-else class="text-gray-300">—</span>
               </td>
               <td class="px-4 py-3 text-center">
-                <button @click="viewGRN(grn)" class="text-xs text-blue-600 hover:underline">View GRN</button>
+                <button @click="viewGRN(grn)" class="text-xs px-3 py-1 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 font-medium border border-blue-200 transition-colors">View GRN</button>
               </td>
             </tr>
           </tbody>
@@ -135,8 +143,9 @@
     </div>
 
     <!-- ── VIEW GRN DETAIL MODAL ── -->
-    <div v-if="viewModal.open" class="fixed inset-0 z-50 flex items-start justify-center bg-black/40 overflow-y-auto py-8">
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl mx-4">
+    <Teleport to="body">
+    <div v-if="viewModal.open" class="fixed inset-0 z-[100] flex items-start justify-center bg-black/40 overflow-y-auto py-8">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-7xl mx-4">
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b">
           <div>
@@ -213,6 +222,7 @@
                   <th class="px-3 py-2 text-right">Unit Cost</th>
                   <th class="px-3 py-2 text-right">Sell Price</th>
                   <th class="px-3 py-2 text-right">Line Total</th>
+                  <th class="px-3 py-2 text-center">Print</th>
                 </tr>
               </thead>
               <tbody class="divide-y">
@@ -248,6 +258,13 @@
                   <td class="px-3 py-2 text-right">{{ numFmt(item.unit_cost) }}</td>
                   <td class="px-3 py-2 text-right text-blue-700">{{ numFmt(item.selling_price) }}</td>
                   <td class="px-3 py-2 text-right font-semibold">{{ numFmt(item.total) }}</td>
+                  <td class="px-3 py-2 text-center">
+                    <button @click="openGrnBarcode(item)"
+                      :disabled="!(item.product?.sku || item.product?.barcode)"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-emerald-100 text-emerald-700 hover:bg-emerald-200 disabled:opacity-40">
+                      🖨 Print Label
+                    </button>
+                  </td>
                 </tr>
               </tbody>
               <tfoot class="bg-gray-50">
@@ -277,6 +294,7 @@
         </div>
       </div>
     </div>
+    </Teleport>
 
     <!-- ── SETTLE CREDIT MODAL ── -->
     <div v-if="settleCredit.open" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
@@ -505,6 +523,14 @@
       </div>
     </div>
 
+    <!-- Barcode Print Modal (from GRN item) -->
+    <BarcodePrintModal
+      v-if="grnPrintItem"
+      :product="grnPrintItem"
+      :initial-qty="1"
+      @close="grnPrintItem = null"
+    />
+
   </div>
 </template>
 
@@ -512,6 +538,7 @@
 import { ref, reactive, onMounted, watch } from 'vue'
 import axios from 'axios'
 import SearchableSelect from '@/components/SearchableSelect.vue'
+import BarcodePrintModal from '@/components/BarcodePrintModal.vue'
 
 const activeTab    = ref('grn')
 const grns         = ref([])
@@ -521,6 +548,8 @@ const loadingGRN   = ref(false)
 const loadingPending = ref(false)
 const grnPage      = ref(1)
 const grnMeta      = ref({ current_page: 1, last_page: 1 })
+const grnSearch    = ref('')
+const grnSupplier  = ref('')
 
 const tabs = [
   { label: 'GRN Records', value: 'grn' },
@@ -556,10 +585,12 @@ const blankDGItem = () => ({
   batch_number: '', expiry_date: '',
 })
 
+function searchGRNs() { grnPage.value = 1; fetchGRNs() }
+
 async function fetchGRNs() {
   loadingGRN.value = true
   const { data } = await axios.get('/api/purchases', {
-    params: { 'statuses[]': ['received', 'partial'], page: grnPage.value, per_page: 20 },
+    params: { 'statuses[]': ['received', 'partial'], page: grnPage.value, per_page: 20, search: grnSearch.value || undefined, supplier_id: grnSupplier.value || undefined },
   })
   grns.value    = data.data
   grnMeta.value = data.meta ?? { current_page: 1, last_page: 1 }
@@ -729,6 +760,17 @@ function statusClass(s) {
     cancelled: 'bg-red-100 text-red-600',
   }[s] ?? 'bg-gray-100 text-gray-600'
 }
+
+// ── Barcode printing ──────────────────────────────────────────────
+const grnPrintQty  = ref({})
+const grnPrintItem = ref(null) // product object passed to BarcodePrintModal
+
+function openGrnBarcode(item) {
+  if (!item.product?.sku && !item.product?.barcode) return
+  // Merge item selling_price into the product object so the modal shows the GRN price
+  grnPrintItem.value = { ...item.product, selling_price: item.selling_price ?? item.product?.selling_price }
+}
+// ─────────────────────────────────────────────────────────────────
 
 watch(activeTab, (tab) => {
   if (tab === 'pending') fetchPendingPOs()

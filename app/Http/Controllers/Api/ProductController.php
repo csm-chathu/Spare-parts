@@ -140,6 +140,16 @@ class ProductController extends Controller
         }
     }
 
+    public function assignBarcode(Request $request, Product $product)
+    {
+        $this->authorizeBranch($product->branch_id);
+        $data = $request->validate([
+            'barcode' => 'required|string|max:100|unique:products,barcode,' . $product->id,
+        ]);
+        $product->update(['barcode' => $data['barcode']]);
+        return response()->json(['barcode' => $product->barcode]);
+    }
+
     public function destroy(Product $product)
     {
         $this->authorizeBranch($product->branch_id);

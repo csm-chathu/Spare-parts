@@ -34,65 +34,52 @@
         </svg>
       </div>
       <div v-else>
-        <!-- Label print options -->
+        <!-- Column visibility -->
         <div class="flex items-center gap-4 px-3 py-2 bg-gray-50 border border-gray-200 rounded-md mb-2 text-xs text-gray-600">
-          <span class="font-medium text-gray-500 shrink-0">Label includes:</span>
-          <label class="flex items-center gap-1.5 cursor-pointer select-none">
-            <input type="checkbox" v-model="printOptions.vehicleType" class="accent-emerald-600" /> Vehicle Type
-          </label>
-          <label class="flex items-center gap-1.5 cursor-pointer select-none">
-            <input type="checkbox" v-model="printOptions.brand" class="accent-emerald-600" /> Brand
-          </label>
-          <label class="flex items-center gap-1.5 cursor-pointer select-none">
-            <input type="checkbox" v-model="printOptions.model" class="accent-emerald-600" /> Model
-          </label>
-          <label class="flex items-center gap-1.5 cursor-pointer select-none">
-            <input type="checkbox" v-model="printOptions.price" class="accent-emerald-600" /> Price
-          </label>
-          <span class="border-l border-gray-300 h-4"></span>
-          <label class="flex items-center gap-1.5 cursor-pointer select-none font-medium text-emerald-700">
-            <input type="checkbox" v-model="printOptions.twoUp" class="accent-emerald-600" /> 2 per row (80mm)
+          <span class="font-medium text-gray-500 shrink-0">Columns:</span>
+          <label v-for="col in colDefs" :key="col.key" class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" v-model="cols[col.key]" @change="saveCols" class="accent-blue-600" /> {{ col.label }}
           </label>
         </div>
         <div class="overflow-x-auto">
         <table class="w-full">
           <thead class="bg-gray-50 border-b border-gray-200">
             <tr>
-              <th class="table-th">Part Number</th>
+              <th v-if="cols.partNumber" class="table-th">Part Number</th>
               <th class="table-th">Part Name</th>
-              <th class="table-th">Vehicle / Brand / Model</th>
-              <th class="table-th">Rack</th>
-              <th class="table-th">Stock</th>
-              <th class="table-th">Price</th>
-              <th class="table-th">Status</th>
+              <th v-if="cols.vehicle" class="table-th">Vehicle / Brand / Model</th>
+              <th v-if="cols.rack" class="table-th">Rack</th>
+              <th v-if="cols.stock" class="table-th">Stock</th>
+              <th v-if="cols.price" class="table-th">Price</th>
+              <th v-if="cols.status" class="table-th">Status</th>
               <th class="table-th">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
             <template v-if="loading">
               <tr v-for="n in 8" :key="n" class="animate-pulse">
-                <td class="table-td"><div class="h-3 bg-gray-200 rounded w-20"></div></td>
+                <td v-if="cols.partNumber" class="table-td"><div class="h-3 bg-gray-200 rounded w-20"></div></td>
                 <td class="table-td">
                   <div class="space-y-1.5">
                     <div class="h-3 bg-gray-200 rounded w-36"></div>
                     <div class="h-2.5 bg-gray-100 rounded w-24"></div>
                   </div>
                 </td>
-                <td class="table-td"><div class="h-3 bg-gray-200 rounded w-28"></div></td>
-                <td class="table-td"><div class="h-3 bg-gray-200 rounded w-12"></div></td>
-                <td class="table-td"><div class="h-5 bg-gray-200 rounded-full w-10"></div></td>
-                <td class="table-td">
+                <td v-if="cols.vehicle" class="table-td"><div class="h-3 bg-gray-200 rounded w-28"></div></td>
+                <td v-if="cols.rack" class="table-td"><div class="h-3 bg-gray-200 rounded w-12"></div></td>
+                <td v-if="cols.stock" class="table-td"><div class="h-5 bg-gray-200 rounded-full w-10"></div></td>
+                <td v-if="cols.price" class="table-td">
                   <div class="space-y-1.5">
                     <div class="h-3 bg-gray-200 rounded w-20"></div>
                     <div class="h-2.5 bg-gray-100 rounded w-16"></div>
                   </div>
                 </td>
-                <td class="table-td"><div class="h-5 bg-gray-200 rounded-full w-14"></div></td>
+                <td v-if="cols.status" class="table-td"><div class="h-5 bg-gray-200 rounded-full w-14"></div></td>
                 <td class="table-td"><div class="h-7 bg-gray-200 rounded w-32"></div></td>
               </tr>
             </template>
             <tr v-else v-for="p in products.data" :key="p.id" class="hover:bg-gray-50">
-              <td class="table-td">
+              <td v-if="cols.partNumber" class="table-td">
                 <div class="font-mono text-xs">{{ p.part_number || '—' }}</div>
                 <div v-if="p.part_category" class="text-[10px] text-gray-400 mt-0.5">{{ p.part_category.name }}</div>
               </td>
@@ -102,7 +89,7 @@
                   <p v-if="p.image" class="text-xs text-gray-400 font-mono">{{ p.image.split('/').pop() }}</p>
                 </div>
               </td>
-              <td class="table-td text-xs text-gray-600">
+              <td v-if="cols.vehicle" class="table-td text-xs text-gray-600">
                 <div>
                   <span v-if="p.vehicle_type">{{ p.vehicle_type.name }}</span>
                   <span v-if="p.brand"> · {{ p.brand.name }}</span>
@@ -111,38 +98,32 @@
                 </div>
                 <div v-if="p.quality_type" class="text-[10px] text-gray-400 mt-0.5">{{ p.quality_type.name }}</div>
               </td>
-              <td class="table-td text-xs font-mono text-gray-500">{{ p.rack_location || '—' }}</td>
-              <td class="table-td">
+              <td v-if="cols.rack" class="table-td text-xs font-mono text-gray-500">{{ p.rack_location || '—' }}</td>
+              <td v-if="cols.stock" class="table-td">
                 <span :class="p.stock_quantity <= p.min_stock_level ? 'badge bg-red-100 text-red-700' : 'badge bg-green-100 text-green-700'">
                   {{ p.stock_quantity }}
                 </span>
               </td>
-              <td class="table-td">
+              <td v-if="cols.price" class="table-td">
                 <div class="font-semibold text-blue-700">{{ Number(p.selling_price).toLocaleString() }}</div>
                 <div class="text-[10px] text-gray-400 mt-0.5">Buy: {{ Number(p.purchase_price).toLocaleString() }}</div>
               </td>
-              <td class="table-td">
+              <td v-if="cols.status" class="table-td">
                 <span :class="p.is_active ? 'badge bg-green-100 text-green-700' : 'badge bg-gray-100 text-gray-500'">
                   {{ p.is_active ? 'Active' : 'Inactive' }}
                 </span>
               </td>
               <td class="table-td">
                 <div class="flex items-center gap-2">
-                  <div class="inline-flex items-center rounded-md overflow-hidden border border-emerald-200">
-                    <input type="number" min="1" max="100"
-                      :value="printQty[p.id] ?? 1"
-                      @change="printQty[p.id] = Math.max(1, Math.min(100, Number($event.target.value)))"
-                      class="w-10 text-center text-xs py-1 border-none outline-none bg-white text-gray-700 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
-                    <button @click="reprintBarcode(p)" :disabled="printingId === p.id"
-                      class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-emerald-100 text-emerald-700 hover:bg-emerald-200 whitespace-nowrap disabled:opacity-60">
-                      <svg v-if="printingId === p.id" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                      </svg>
-                      <PrinterIcon v-else class="w-3.5 h-3.5" />
-                      {{ printingId === p.id ? 'Printing…' : 'Print' }}
-                    </button>
-                  </div>
+                  <button @click="previewBarcode(p)" :disabled="assigningBarcode === p.id"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border border-emerald-200 disabled:opacity-60">
+                    <svg v-if="assigningBarcode === p.id" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                    <PrinterIcon v-else class="w-3.5 h-3.5" />
+                    {{ assigningBarcode === p.id ? 'Assigning…' : 'Print' }}
+                  </button>
                   <button @click="openEdit(p)" title="Edit" class="inline-flex items-center justify-center p-1.5 rounded-md bg-blue-100 text-blue-700 hover:bg-blue-200">
                     <PencilSquareIcon class="w-4 h-4" />
                   </button>
@@ -181,6 +162,14 @@
       </div>
     </div>
 
+    <!-- Barcode Preview Modal -->
+    <BarcodePrintModal
+      v-if="previewProduct"
+      :product="previewProduct"
+      :initial-qty="printQty[previewProduct.id] ?? 1"
+      @close="previewProduct = null"
+    />
+
     <!-- Modal -->
     <ProductModal
       v-if="showModal"
@@ -202,11 +191,35 @@
 import { ref, computed, onMounted } from 'vue'
 import axios from 'axios'
 import { PencilSquareIcon, PlusIcon, PrinterIcon, TrashIcon } from '@heroicons/vue/24/outline'
-import JsBarcode from 'jsbarcode'
 import ProductModal from '@/components/ProductModal.vue'
 import SearchableSelect from '@/components/SearchableSelect.vue'
+import BarcodePrintModal from '@/components/BarcodePrintModal.vue'
 
 const STORAGE_KEY = 'products_filters'
+const COLS_KEY    = 'products_columns'
+
+const colDefs = [
+  { key: 'partNumber', label: 'Part No.' },
+  { key: 'vehicle',    label: 'Vehicle / Brand' },
+  { key: 'rack',       label: 'Rack' },
+  { key: 'stock',      label: 'Stock' },
+  { key: 'price',      label: 'Price' },
+  { key: 'status',     label: 'Status' },
+]
+
+function loadCols() {
+  try {
+    const raw = localStorage.getItem(COLS_KEY)
+    if (raw) return { ...{ partNumber: true, vehicle: true, rack: true, stock: true, price: true, status: true }, ...JSON.parse(raw) }
+  } catch {}
+  return { partNumber: true, vehicle: true, rack: true, stock: true, price: true, status: true }
+}
+
+const cols = ref(loadCols())
+
+function saveCols() {
+  localStorage.setItem(COLS_KEY, JSON.stringify(cols.value))
+}
 
 function loadFilters() {
   try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}') } catch { return {} }
@@ -241,10 +254,9 @@ const modelFilter        = ref(saved.modelFilter        ?? '')
 const lowStockOnly       = ref(saved.lowStockOnly       ?? false)
 const page             = ref(1)
 const showModal        = ref(false)
-const printingId       = ref(null)
-const printQty         = ref({})
-const printOptions     = ref({ vehicleType: true, brand: true, model: true, price: true, twoUp: false })
-const editing          = ref(null)
+const printQty       = ref({})
+const previewProduct = ref(null)
+const editing        = ref(null)
 
 const hasActiveFilter = computed(() =>
   search.value || partCategoryFilter.value || vehicleTypeFilter.value ||
@@ -323,104 +335,27 @@ async function fetchRefs() {
 function openCreate() { editing.value = null; showModal.value = true }
 function openEdit(p)   { editing.value = p;    showModal.value = true }
 
-function createBarcodeSvg(value) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  JsBarcode(svg, value, {
-    format: 'CODE128',
-    width: 2,
-    height: 72,
-    margin: 0,
-    marginLeft: 3,
-    marginRight: 3,
-    displayValue: false,
-  })
-  svg.setAttribute('preserveAspectRatio', 'none')
-  return svg.outerHTML
-}
+const assigningBarcode = ref(null)
 
-function printProductBarcode(product, qty = 1) {
-  if (!product?.sku) return
+async function previewBarcode(product) {
   const barcodeValue = product.barcode?.trim() || product.sku
-  const barcodeSvg   = createBarcodeSvg(barcodeValue)
-  const safeName     = (product.name ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const safeBarcode  = barcodeValue.replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const opts = printOptions.value
-  const safeVehicleType = opts.vehicleType ? (product.vehicle_type?.name ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''
-  const safeBrand       = opts.brand       ? (product.brand?.name ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''
-  const safeModel       = opts.model       ? (product.model?.name ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''
-  const brandModel      = [safeVehicleType, safeBrand, safeModel].filter(Boolean).join(' · ')
-  const safePrice       = Number(product.selling_price).toLocaleString('en-LK', { minimumFractionDigits: 2 })
-
-  const labelHtml = `
-  <div class="label">
-    <div class="name">${safeName}</div>
-    ${brandModel ? `<div class="brand-model">${brandModel}</div>` : ''}
-    ${barcodeSvg}
-    <div class="sku">${safeBarcode}</div>
-    ${opts.price ? `<div class="price">LKR ${safePrice}</div>` : ''}
-  </div>`
-
-  const twoUp = opts.twoUp
-  const pageW = twoUp ? '80mm' : '40mm'
-
-  // For 2-up: each qty prints as a row of 2 identical labels
-  let bodyHtml
-  if (twoUp) {
-    const rows = Array(qty).fill(`<div class="row">${labelHtml}${labelHtml}</div>`)
-    bodyHtml = rows.join('')
-  } else {
-    bodyHtml = Array(qty).fill(labelHtml).join('')
-  }
-
-  const html = `<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <style>
-    @page { size: ${pageW} 20mm; margin: 0; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: ${pageW}; height: 20mm; margin: 0; padding: 0; background: #fff;
-      font-family: Arial, Helvetica, sans-serif;
-      -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .row { display: flex; flex-direction: row; width: ${pageW}; height: 20mm;
-      page-break-after: always; break-after: page; }
-    .label { width: 40mm; height: 20mm; padding: 1.5mm 1mm 1mm 1.5mm;
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; }
-    ${twoUp ? '' : '.label { page-break-after: always; break-after: page; }'}
-    .name { font-size: 8pt; font-weight: 700; width: 100%; text-align: center; line-height: 1.2; flex-shrink: 0; word-break: break-word; }
-    .brand-model { font-size: 6.5pt; color: #333; white-space: nowrap; overflow: hidden;
-      text-overflow: ellipsis; width: 100%; text-align: center; line-height: 1.2; flex-shrink: 0; }
-    svg { width: 100%; height: 8mm; display: block; flex-shrink: 0; margin: 0 auto; }
-    .sku { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.5px; text-align: center; margin-top: 0.2mm; line-height: 1; }
-    .price { font-size: 8pt; font-weight: 700; text-align: center; line-height: 1; margin-top: 0.3mm; }
-  </style>
-</head>
-<body>
-  ${bodyHtml}
-</body>
-</html>`
-
-  if (window.electronAPI?.printBarcode) {
-    window.electronAPI.printBarcode(html)
+  if (barcodeValue) {
+    previewProduct.value = product
     return
   }
-
-  const iframe = document.createElement('iframe')
-  iframe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:none;'
-  document.body.appendChild(iframe)
-  iframe.contentDocument.open()
-  iframe.contentDocument.write(html)
-  iframe.contentDocument.close()
-  iframe.contentWindow.addEventListener('load', () => {
-    iframe.contentWindow.print()
-    setTimeout(() => document.body.removeChild(iframe), 2000)
-  })
-}
-
-function reprintBarcode(product) {
-  printingId.value = product.id
-  setTimeout(() => { printingId.value = null }, 3000)
-  printProductBarcode(product, printQty.value[product.id] ?? 1)
+  // Auto-generate barcode from product ID and save it
+  if (assigningBarcode.value === product.id) return
+  assigningBarcode.value = product.id
+  try {
+    const generated = String(Math.floor(100000 + Math.random() * 900000))
+    await axios.patch(`/api/products/${product.id}/barcode`, { barcode: generated })
+    product.barcode = generated
+    previewProduct.value = { ...product }
+  } catch {
+    alert('Could not assign barcode. Please add a SKU manually.')
+  } finally {
+    assigningBarcode.value = null
+  }
 }
 
 async function deleteProduct(p) {
@@ -434,5 +369,7 @@ async function onSaved() {
   await fetchProducts()
 }
 
-onMounted(() => { fetchProducts(); fetchRefs() })
+onMounted(() => {
+  fetchProducts(); fetchRefs()
+})
 </script>

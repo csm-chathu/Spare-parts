@@ -57,6 +57,11 @@ class Sale extends Model
         return $this->hasMany(SaleItem::class);
     }
 
+    public function customerBill()
+    {
+        return $this->hasOne(CustomerBill::class);
+    }
+
     public function branch()
     {
         return $this->belongsTo(Branch::class);

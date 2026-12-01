@@ -91,11 +91,27 @@
         <router-view />
       </main>
     </div>
+
+    <!-- Floating cart button -->
+    <Transition enter-from-class="opacity-0 scale-75" enter-active-class="transition duration-200 origin-bottom-right"
+      leave-to-class="opacity-0 scale-75" leave-active-class="transition duration-150 origin-bottom-right">
+      <router-link v-if="cartCount > 0 && !isCartPage"
+        to="/sales/new"
+        class="fixed bottom-6 right-6 z-[9000] flex items-center gap-2.5 bg-blue-600 hover:bg-blue-700 text-white pl-4 pr-5 py-3 rounded-2xl shadow-xl shadow-blue-900/30 font-semibold text-sm transition-colors">
+        <div class="relative">
+          <ShoppingCartIcon class="w-5 h-5" />
+          <span class="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">
+            {{ cartCount }}
+          </span>
+        </div>
+        <span>View Cart</span>
+      </router-link>
+    </Transition>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
@@ -117,6 +133,24 @@ import {
 const auth   = useAuthStore()
 const router = useRouter()
 const route  = useRoute()
+
+// Floating cart
+const CART_KEY  = 'siril_pos_cart'
+const cartCount = ref(0)
+const isCartPage = computed(() =>
+  route.name === 'sales.new' || route.name === 'login'
+)
+
+function readCartCount() {
+  try {
+    const raw = localStorage.getItem(CART_KEY)
+    if (!raw) { cartCount.value = 0; return }
+    const cart = JSON.parse(raw)
+    cartCount.value = cart?.items?.length ?? 0
+  } catch { cartCount.value = 0 }
+}
+
+function onStorage(e) { if (e.key === CART_KEY) readCartCount() }
 const branding = ref({
   shop_name: import.meta.env.VITE_APP_NAME ?? 'Siril Motors',
   logo_url: '',
@@ -211,6 +245,13 @@ onMounted(async () => {
   if (auth.token) {
     auth.fetchFeatures().catch(() => {})
   }
+
+  // Floating cart
+  readCartCount()
+  window.addEventListener('storage', onStorage)
+  // poll every 2s to catch same-tab cart changes
+  const cartPoll = setInterval(readCartCount, 2000)
+  onUnmounted(() => { window.removeEventListener('storage', onStorage); clearInterval(cartPoll) })
 })
 
 async function doLogout() {

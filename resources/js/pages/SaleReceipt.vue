@@ -61,6 +61,14 @@
           Send SMS
         </button>
 
+        <!-- Customer Bill -->
+        <button v-if="sale && !showBill" @click="createCustomerBill"
+          class="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium text-sm shadow-sm transition-colors">
+          <PrinterIcon class="w-4 h-4" />
+          Customer Bill
+          <span v-if="billExists" class="text-[10px] bg-white/30 px-1.5 py-0.5 rounded-full font-semibold">Saved</span>
+        </button>
+
         <!-- Standard Print -->
         <button @click="printReceipt" :disabled="loading || !sale || printing"
           class="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white rounded-lg font-medium text-sm shadow-sm transition-colors">
@@ -97,8 +105,13 @@
       <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
            POS / 80mm Thermal Receipt (POS-80)
       â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
-      <div id="receipt-wrapper">
-        <div id="receipt" class="receipt-paper">
+      <div class="flex flex-col lg:flex-row gap-8 items-start justify-center">
+
+        <!-- ── POS 80 mm Thermal Receipt ── -->
+        <div>
+          <p class="no-print text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 text-center">POS Receipt (80 mm)</p>
+          <div id="receipt-wrapper">
+            <div id="receipt" class="receipt-paper">
 
           <!-- HEADER -->
           <div style="text-align:center; margin-bottom:6px;">
@@ -149,25 +162,24 @@
             <div style="border-bottom:1px solid #333; padding-bottom:3px; margin-bottom:3px;">
               <div style="display:flex; font-weight:bold;">
                 <span style="flex:1;">Item</span>
-                <span style="width:28px; text-align:center;">Qty</span>
-                <span style="width:50px; text-align:right;">Price</span>
-                <span style="width:50px; text-align:right;">Our</span>
-                <span style="width:54px; text-align:right;">Total</span>
+                <span style="width:24px; text-align:center;">Qty</span>
+                <span style="width:62px; text-align:right;">Price</span>
+                <span style="width:62px; text-align:right;">Our</span>
+                <span style="width:66px; text-align:right;">Total</span>
               </div>
             </div>
             <div v-for="item in sale.items" :key="item.id" style="margin-bottom:6px;">
               <!-- Line 1: item name -->
               <div style="font-weight:bold; word-break:break-word; margin-bottom:2px;">
                 {{ item.description || item.product?.name || 'Item' }}
-                <span v-if="item.product?.sku" style="font-weight:normal; color:#777; font-size:9px; margin-left:4px;">{{ item.product.sku }}</span>
               </div>
               <!-- Line 2: qty / prices -->
               <div style="display:flex; align-items:baseline; color:#333;">
                 <span style="flex:1;"></span>
-                <span style="width:28px; text-align:center;">{{ item.quantity }}</span>
-                <span style="width:50px; text-align:right;">{{ lkr(item.unit_price) }}</span>
-                <span style="width:50px; text-align:right; color:#777;">{{ item.our_price ? lkr(item.our_price) : '—' }}</span>
-                <span style="width:54px; text-align:right; font-weight:bold;">{{ lkr(item.total) }}</span>
+                <span style="width:24px; text-align:center;">{{ item.quantity }}</span>
+                <span style="width:62px; text-align:right;">{{ lkrInt(item.unit_price) }}</span>
+                <span style="width:62px; text-align:right; color:#777;">{{ item.our_price ? lkrInt(item.our_price) : '—' }}</span>
+                <span style="width:66px; text-align:right; font-weight:bold;">{{ lkrInt(item.total) }}</span>
               </div>
               <div v-if="Number(item.discount) > 0" style="font-size:9px; color:#555; text-align:right;">
                 Disc: -{{ lkr(item.discount) }}
@@ -228,8 +240,131 @@
 
           <div style="text-align:center; font-size:10px; font-weight:bold; letter-spacing:0.5px; margin:4px 0 2px;">lumac.lk | 076 464 3050</div>
 
-        </div>
-      </div>
+            </div>
+          </div>
+        </div><!-- /POS column -->
+
+        <!-- ── Customer Bill (80 mm) ── -->
+        <div v-if="showBill">
+          <div class="no-print flex items-center justify-between mb-2 gap-2">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+              Customer Bill (80 mm)
+              <span v-if="billExists" class="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-semibold normal-case">Saved</span>
+            </p>
+            <div class="flex items-center gap-2">
+              <span v-if="billSaveErr" class="text-xs text-red-500">{{ billSaveErr }}</span>
+              <span v-if="billSaved" class="text-xs text-green-600 font-semibold">✓ Saved!</span>
+              <button @click="saveCustomerBill" :disabled="billSaving"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors">
+                <ArrowPathIcon v-if="billSaving" class="w-3 h-3 animate-spin" />
+                {{ billSaving ? 'Saving…' : billExists ? 'Update & Print Bill' : 'Save & Print Bill' }}
+              </button>
+            </div>
+          </div>
+          <div id="customer-bill-wrapper">
+            <div id="customer-bill" class="bill-paper">
+
+              <!-- HEADER -->
+              <div style="text-align:center; margin-bottom:6px;">
+                <img v-if="shop.logo_url" :src="shop.logo_url" alt="logo"
+                  style="max-height:40px; max-width:160px; object-fit:contain; display:block; margin:0 auto 4px;" />
+                <div style="font-size:17px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">
+                  {{ shop.shop_name || appName }}
+                </div>
+                <div v-if="shop.address || shop.phone" style="font-size:12px; color:#555; margin-top:2px;">
+                  <span v-if="shop.address">{{ shop.address }}</span><span v-if="shop.address && shop.phone"> | </span><span v-if="shop.phone">{{ shop.phone }}</span>
+                </div>
+                <div v-if="shop.br_number" style="font-size:12px; color:#555;">BR: {{ shop.br_number }}</div>
+                <div style="font-size:12px; margin-top:3px;">Customer Bill</div>
+              </div>
+
+              <hr class="receipt-divider-double" />
+
+              <!-- INVOICE META -->
+              <div style="font-size:10px; margin-bottom:4px;">
+                <div class="flex-row"><span>Invoice :</span><span style="font-weight:bold; float:right;">{{ sale.invoice_number }}</span></div>
+                <div class="flex-row"><span>Date    :</span><span style="float:right;">{{ fmtDate(sale.sold_at) }}</span></div>
+                <div class="flex-row"><span>Time    :</span><span style="float:right;">{{ formatTime(sale.sold_at) }}</span></div>
+                <div class="flex-row"><span>Cashier :</span><span style="float:right;">{{ sale.user?.name ?? '—' }}</span></div>
+                <div class="flex-row"><span>Payment :</span><span style="float:right; text-transform:capitalize;">{{ sale.payment_method?.replace('_',' ') }}</span></div>
+              </div>
+
+              <hr class="receipt-divider" />
+
+              <!-- CUSTOMER -->
+              <div style="font-size:10px; margin-bottom:4px;">
+                <div><strong>Customer:</strong> {{ sale.customer?.name ?? 'Walk-in' }}</div>
+                <div v-if="sale.customer?.phone">Phone: {{ sale.customer.phone }}</div>
+                <div v-if="sale.customer?.vehicle_number">Vehicle: {{ sale.customer.vehicle_number }}</div>
+              </div>
+
+              <hr class="receipt-divider" />
+
+              <!-- ITEMS — price is editable on screen -->
+              <div style="font-size:10px;">
+                <div style="border-bottom:1px solid #333; padding-bottom:3px; margin-bottom:3px;">
+                  <div style="display:flex; font-weight:bold;">
+                    <span style="flex:1;">Item</span>
+                    <span style="width:28px; text-align:center;">Qty</span>
+                    <span style="width:72px; text-align:right;">Price</span>
+                    <span style="width:60px; text-align:right;">Total</span>
+                  </div>
+                </div>
+                <div v-for="item in billItems" :key="item.id" style="margin-bottom:6px;">
+                  <div style="font-weight:bold; word-break:break-word; margin-bottom:2px;">
+                    {{ item.description }}
+                  </div>
+                  <div style="display:flex; align-items:center; color:#333;">
+                    <span style="flex:1;"></span>
+                    <span style="width:28px; text-align:center;">{{ item.quantity }}</span>
+                    <span style="width:72px; text-align:right;" class="no-print">
+                      <input v-model.number="item.bill_price" type="number" min="0" step="1"
+                        style="width:68px; text-align:right; border:1px solid #d1d5db; border-radius:3px; padding:1px 3px; font-family:inherit; font-size:inherit;" />
+                    </span>
+                    <span style="width:72px; text-align:right;" class="print-only">{{ lkrInt(item.bill_price) }}</span>
+                    <span style="width:60px; text-align:right; font-weight:bold;">{{ lkrInt(item.bill_price * item.quantity) }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="receipt-divider-solid" />
+              <hr class="receipt-divider-double" />
+
+              <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:bold; margin:4px 0;">
+                <span>TOTAL</span><span>LKR {{ lkrInt(billTotal) }}</span>
+              </div>
+
+              <hr class="receipt-divider" />
+
+              <div style="font-size:11px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+                  <span>Paid</span><span>LKR {{ lkrInt(billTotal) }}</span>
+                </div>
+                <div v-if="Number(sale.amount_paid) > Number(sale.total)" style="display:flex; justify-content:space-between; font-weight:bold;">
+                  <span>Change</span><span>LKR {{ lkrInt(Number(sale.amount_paid) - Number(sale.total)) }}</span>
+                </div>
+                <div v-if="Number(sale.amount_paid) < Number(sale.total)" style="display:flex; justify-content:space-between; font-weight:bold;">
+                  <span>Balance Due</span><span>LKR {{ lkrInt(Number(sale.total) - Number(sale.amount_paid)) }}</span>
+                </div>
+              </div>
+
+              <div v-if="sale.notes" style="margin-top:6px; font-size:9px; color:#555;">
+                <hr class="receipt-divider" />
+                Note: {{ sale.notes }}
+              </div>
+
+              <hr class="receipt-divider" />
+
+              <div style="text-align:center; font-size:10px; line-height:1.6;">
+                <div style="font-weight:bold;">*** Thank You! Come Again ***</div>
+              </div>
+              <div style="text-align:center; font-size:10px; font-weight:bold; letter-spacing:0.5px; margin:4px 0 2px;">lumac.lk | 076 464 3050</div>
+
+            </div>
+          </div>
+        </div><!-- /Customer Bill column -->
+
+      </div><!-- /flex wrapper -->
 
 
     </template>
@@ -371,6 +506,7 @@
       </div>
     </teleport>
 
+
     <!-- SMS Modal -->
     <teleport to="body">
       <div v-if="smsModal" class="fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center no-print">
@@ -431,14 +567,15 @@ import axios from 'axios'
 import QRCode from 'qrcode'
 import { ArrowLeftIcon, PrinterIcon, ArrowPathIcon, CheckCircleIcon, PencilSquareIcon, ArrowUturnLeftIcon } from '@heroicons/vue/24/outline'
 import { fmtDate } from '../utils/date.js'
+import { usePrint } from '../composables/usePrint.js'
 
 const WHATSAPP_URL = 'https://wa.me/94764643050'
 
 const route           = useRoute()
 const sale            = ref(null)
 const loading         = ref(true)
-const printing        = ref(false)
 const qrDataUrl       = ref('')
+const { printing, printElement } = usePrint()
 const appName         = import.meta.env.VITE_APP_NAME ?? 'Siril Motors'
 const preferredPrinter = import.meta.env.VITE_THERMAL_PRINTER ?? ''
 const directPrinting  = ref(false)
@@ -474,6 +611,7 @@ const returnForm       = ref({ reason: '', refund_method: 'cash' })
 const processingReturn = ref(false)
 const returnError      = ref('')
 const returnSuccess    = ref('')
+
 
 const returnMethods = [
   { value: 'cash',           label: 'Cash',           activeClass: 'bg-green-600 text-white border-green-600' },
@@ -598,8 +736,72 @@ async function submitSettle() {
 
 const shop = ref({ shop_name: '', address: '', phone: '', br_number: '', logo_url: '' })
 
+// ── Editable Customer Bill items ─────────────────────────────────────────────
+const billItems   = ref([])
+const billSaving  = ref(false)
+const billSaved   = ref(false)
+const billSaveErr = ref('')
+const billExists  = ref(false)
+const showBill    = ref(false)
+
+const billTotal = computed(() =>
+  billItems.value.reduce((sum, i) => sum + i.bill_price * i.quantity, 0)
+)
+
+function initBillItems(saleItems) {
+  billItems.value = (saleItems ?? []).map(item => ({
+    id:          item.id,
+    description: item.description || item.product?.name || 'Item',
+    sku:         item.product?.sku ?? '',
+    quantity:    item.quantity,
+    bill_price:  Number(item.unit_price),
+  }))
+}
+
+function loadBillFromSaved(saved) {
+  if (saved.items && saved.items.length > 0) {
+    billItems.value = saved.items.map(i => ({ ...i, bill_price: Number(i.bill_price) }))
+  } else {
+    initBillItems(sale.value.items)
+  }
+  billExists.value = true
+  // do NOT auto-show; user must click the button
+}
+
+function createCustomerBill() {
+  if (!billItems.value.length) initBillItems(sale.value.items)
+  showBill.value = true
+}
+
+async function saveCustomerBill() {
+  if (!billItems.value.length) return
+  billSaving.value = true
+  billSaveErr.value = ''
+  billSaved.value = false
+  try {
+    await axios.post(`/api/sales/${sale.value.id}/customer-bill`, {
+      items: billItems.value,
+      total: billTotal.value,
+    })
+    billSaved.value  = true
+    billExists.value = true
+    setTimeout(() => { billSaved.value = false }, 3000)
+    printElement('customer-bill-wrapper')
+  } catch (e) {
+    billSaveErr.value = e.response?.data?.message ?? 'Failed to save customer bill.'
+  } finally {
+    billSaving.value = false
+  }
+}
+
 function lkr(val) {
   return Number(val || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+function lkrInt(val) {
+  const n = Number(val || 0)
+  return n % 1 === 0
+    ? n.toLocaleString('en-LK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+    : n.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 function formatTime(d) {
   return new Date(d).toLocaleTimeString('en-LK', { hour: '2-digit', minute: '2-digit' })
@@ -609,20 +811,8 @@ async function generateQr() {
   qrDataUrl.value = await QRCode.toDataURL(WHATSAPP_URL, { width: 128, margin: 1 })
 }
 
-async function printReceipt() {
-  printing.value = true
-  setTimeout(() => { printing.value = false }, 3000)
-  document.querySelector('#dyn-page-style')?.remove()
-  const s = document.createElement('style')
-  s.id = 'dyn-page-style'
-  s.textContent = `@media print { @page { size: 80mm auto; margin: 0; } }`
-  document.head.appendChild(s)
-  if (window.electronAPI?.printReceipt) {
-    await window.electronAPI.printReceipt('pos')
-    return
-  }
-  window.print()
-}
+function printReceipt()     { printElement('receipt-wrapper') }
+function openCustomerBill() { printElement('customer-bill-wrapper') }
 
 function buildDirectPrintHtml() {
   const receipt = document.getElementById('receipt')
@@ -707,9 +897,19 @@ onMounted(async () => {
       axios.get('/api/shop-settings').catch(() => ({ data: {} })),
     ])
     sale.value = saleRes.data
+    const billRes = await axios.get(`/api/sales/${sale.value.id}/customer-bill`).catch(() => ({ data: null }))
+    if (billRes.data) {
+      loadBillFromSaved(billRes.data)
+    } else {
+      initBillItems(sale.value.items)
+    }
     const s = settingsRes.data
     Object.keys(shop.value).forEach(k => { if (s[k] != null) shop.value[k] = s[k] })
     await generateQr()
+    if (route.query.print === '1') {
+      await nextTick()
+      setTimeout(() => printReceipt(), 600)
+    }
   } catch {
     sale.value = null
   } finally {
@@ -737,12 +937,47 @@ onMounted(async () => {
 .receipt-divider-solid  { border: none; border-top: 1px solid #555; margin: 6px 0; }
 .receipt-divider-double { border: none; border-top: 3px double #333; margin: 6px 0; }
 
+/* ── Customer Bill — same 80 mm thermal style as POS receipt ── */
+.bill-paper {
+  width: 287px;
+  padding: 16px 18px 16px 14px;
+  margin: 0 auto 32px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #e5e7eb, 0 4px 24px rgba(0,0,0,0.08);
+  border-radius: 4px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #111;
+}
+.print-only { display:none; }
+
 @media print {
   .no-print, aside, nav, header, footer { display: none !important; }
   html, body { margin:0 !important; padding:0 !important; height:auto !important; overflow:visible !important; background:#fff !important; }
   #app, #app > div, #app main { width:auto !important; min-width:0 !important; height:auto !important; min-height:0 !important; overflow:visible !important; padding:0 !important; margin:0 !important; background:#fff !important; }
-  #receipt-wrapper { display:block !important; position:static !important; width:80mm !important; padding:0 !important; margin:0 !important; overflow:visible !important; }
+
+  /* hide all print wrappers by default when a target is set */
+  body[data-print-target] #receipt-wrapper,
+  body[data-print-target] #customer-bill-wrapper { display:none !important; }
+
+  /* show only the targeted wrapper */
+  body[data-print-target="receipt-wrapper"] #receipt-wrapper,
+  body[data-print-target="customer-bill-wrapper"] #customer-bill-wrapper { display:block !important; }
+
+  /* swap editable input for static text when printing customer bill */
+  body[data-print-target="customer-bill-wrapper"] .no-print { display:none !important; }
+  body[data-print-target="customer-bill-wrapper"] .print-only { display:inline !important; }
+
+  /* shared POS print styles — apply to whichever wrapper is shown */
+  #receipt-wrapper { position:static !important; width:80mm !important; padding:0 !important; margin:0 !important; overflow:visible !important; }
   .receipt-paper { width:80mm !important; max-width:80mm !important; margin:0 !important; padding:3mm 8mm 3mm 4mm !important; box-shadow:none !important; border-radius:0 !important; font-size:16pt !important; font-weight:600 !important; font-family:'Courier New',Courier,monospace !important; color:#000 !important; background:#fff !important; }
-  #receipt-wrapper, #receipt-wrapper * { color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:transparent !important; }
+  #receipt-wrapper * { color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:transparent !important; }
+
+  /* customer bill — same 80mm rules as POS receipt */
+  #customer-bill-wrapper { position:static !important; width:80mm !important; padding:0 !important; margin:0 !important; overflow:visible !important; }
+  .bill-paper { width:80mm !important; max-width:80mm !important; margin:0 !important; padding:3mm 8mm 3mm 4mm !important; box-shadow:none !important; border-radius:0 !important; font-size:16pt !important; font-weight:600 !important; font-family:'Courier New',Courier,monospace !important; color:#000 !important; background:#fff !important; }
+  #customer-bill-wrapper * { color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:transparent !important; }
 }
 </style>

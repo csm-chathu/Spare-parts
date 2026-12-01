@@ -1,7 +1,7 @@
 <template>
   <teleport to="body">
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-5xl max-h-[92vh] flex flex-col">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-6xl max-h-[95vh] flex flex-col">
 
       <!-- Header -->
       <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
@@ -29,21 +29,42 @@
                 <label class="form-label">Barcode <span class="text-xs font-normal text-gray-400">(optional)</span></label>
                 <input v-model="form.barcode" class="form-input font-mono" placeholder="e.g. 8901234567890" />
               </div>
-              <div>
-                <label class="form-label">Part Category</label>
-                <SearchableSelect v-model="form.part_category_id" :options="partCategories" placeholder="Search category…" />
-              </div>
-              <div>
-                <label class="form-label">Part Brand</label>
-                <SearchableSelect v-model="form.part_brand_id" :options="partBrands" placeholder="Search part brand…" />
-              </div>
-              <div>
-                <label class="form-label">Quality Grade</label>
-                <SearchableSelect v-model="form.quality_type_id" :options="qualityTypes" placeholder="Search quality grade…" />
-              </div>
-              <div>
+              <div class="col-span-2">
                 <label class="form-label">Supplier</label>
-                <SearchableSelect v-model="form.supplier_id" :options="suppliers" placeholder="Search supplier…" />
+                <div v-if="defaultSupplierId" class="form-input flex items-center justify-between bg-gray-50 cursor-not-allowed select-none">
+                  <span class="text-gray-700 font-medium">{{ lockedSupplierName }}</span>
+                  <span class="text-[10px] font-semibold uppercase tracking-wide text-gray-400 bg-gray-200 px-2 py-0.5 rounded-full">Locked</span>
+                </div>
+                <SearchableSelect v-else v-model="form.supplier_id" :options="suppliers" placeholder="Search supplier…" />
+              </div>
+            </div>
+
+            <!-- Part Classification accordion -->
+            <div class="border border-gray-200 rounded-lg overflow-hidden">
+              <button type="button" @click="classOpen = !classOpen"
+                class="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 hover:bg-gray-100 transition-colors">
+                <div class="flex items-center gap-2">
+                  <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Classification</p>
+                  <span v-if="form.part_category_id || form.part_brand_id || form.quality_type_id"
+                    class="text-[10px] bg-blue-100 text-blue-600 font-semibold px-1.5 py-0.5 rounded-full">filled</span>
+                </div>
+                <svg class="w-4 h-4 text-gray-400 transition-transform" :class="classOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              <div v-if="classOpen" class="px-4 py-4 space-y-4 border-t border-gray-200">
+                <div>
+                  <label class="form-label">Part Category</label>
+                  <SearchableSelect v-model="form.part_category_id" :options="partCategories" placeholder="Search category…" />
+                </div>
+                <div>
+                  <label class="form-label">Part Brand</label>
+                  <SearchableSelect v-model="form.part_brand_id" :options="partBrands" placeholder="Search part brand…" />
+                </div>
+                <div>
+                  <label class="form-label">Quality Grade</label>
+                  <SearchableSelect v-model="form.quality_type_id" :options="qualityTypes" placeholder="Search quality grade…" />
+                </div>
               </div>
             </div>
 
@@ -99,23 +120,23 @@
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Purchase Price (LKR)</label>
-                  <input v-model="form.purchase_price" type="number" step="0.01" min="0" required class="form-input" />
+                  <input v-model="form.purchase_price" type="number" step="0.01" min="0" required class="form-input" @focus="$event.target.select()" />
                 </div>
                 <div>
                   <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Selling Price (LKR)</label>
-                  <input v-model="form.selling_price" type="number" step="0.01" min="0" required class="form-input" />
+                  <input v-model="form.selling_price" type="number" step="0.01" min="0" required class="form-input" @focus="$event.target.select()" />
                 </div>
                 <div>
                   <label class="form-label">Our Price (LKR)</label>
-                  <input v-model="form.our_price" type="number" step="0.01" min="0" class="form-input" placeholder="0.00" />
+                  <input v-model="form.our_price" type="number" step="0.01" min="0" class="form-input" @focus="$event.target.select()" />
                 </div>
                 <div>
                   <label class="form-label"><span class="text-red-500 mr-0.5">*</span> Stock Quantity</label>
-                  <input v-model="form.stock_quantity" type="number" min="0" required class="form-input" />
+                  <input v-model="form.stock_quantity" type="number" min="0" required class="form-input" @focus="$event.target.select()" />
                 </div>
                 <div>
                   <label class="form-label">Min Stock Alert</label>
-                  <input v-model="form.min_stock_level" type="number" min="0" class="form-input" />
+                  <input v-model="form.min_stock_level" type="number" min="0" class="form-input" @focus="$event.target.select()" />
                 </div>
               </div>
             </div>
@@ -136,20 +157,21 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted } from 'vue'
+import { reactive, ref, computed, onMounted, watch } from 'vue'
 
 import axios from 'axios'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 
 const props = defineProps({
-  product:       Object,
-  suppliers:     { type: Array, default: () => [] },
-  vehicleTypes:  { type: Array, default: () => [] },
-  brands:        { type: Array, default: () => [] },
-  vehicleModels: { type: Array, default: () => [] },
-  partCategories:{ type: Array, default: () => [] },
-  partBrands:    { type: Array, default: () => [] },
-  qualityTypes:  { type: Array, default: () => [] },
+  product:           Object,
+  defaultSupplierId: { type: [Number, String], default: null },
+  suppliers:         { type: Array, default: () => [] },
+  vehicleTypes:      { type: Array, default: () => [] },
+  brands:            { type: Array, default: () => [] },
+  vehicleModels:     { type: Array, default: () => [] },
+  partCategories:    { type: Array, default: () => [] },
+  partBrands:        { type: Array, default: () => [] },
+  qualityTypes:      { type: Array, default: () => [] },
 })
 const emit = defineEmits(['close', 'saved'])
 
@@ -158,14 +180,21 @@ const form = reactive({
   part_category_id: '', part_brand_id: '', quality_type_id: '',
   vehicle_type_id: '', brand_id: '', model_id: '',
   supplier_id: '', rack_location: '',
-  purchase_price: '', selling_price: '', our_price: '',
+  purchase_price: 0, selling_price: 0, our_price: 0,
   stock_quantity: 0, min_stock_level: 5,
   is_active: true,
 })
 
 const saving      = ref(false)
 const vehicleOpen = ref(false)
-const error  = ref('')
+const classOpen   = ref(false)
+const error       = ref('')
+
+const lockedSupplierName = computed(() => {
+  if (!props.defaultSupplierId) return ''
+  const s = props.suppliers.find(x => x.id == props.defaultSupplierId)
+  return s?.name ?? `Supplier #${props.defaultSupplierId}`
+})
 
 const filteredBrands = computed(() => {
   if (!form.vehicle_type_id) return props.brands
@@ -197,6 +226,11 @@ onMounted(() => {
     if (props.product.vehicle_type_id || props.product.brand_id || props.product.model_id) {
       vehicleOpen.value = true
     }
+    if (props.product.part_category_id || props.product.part_brand_id || props.product.quality_type_id) {
+      classOpen.value = true
+    }
+  } else if (props.defaultSupplierId) {
+    form.supplier_id = props.defaultSupplierId
   }
 })
 

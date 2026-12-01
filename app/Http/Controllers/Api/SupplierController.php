@@ -69,4 +69,19 @@ class SupplierController extends Controller
     {
         return response()->json(Supplier::where('is_active', true)->get(['id', 'name']));
     }
+
+    public function products(Supplier $supplier)
+    {
+        $products = $supplier->products()
+            ->when(request('search'), fn($q, $s) => $q->where(function ($inner) use ($s) {
+                $inner->where('name', 'like', "%$s%")
+                    ->orWhere('sku', 'like', "%$s%")
+                    ->orWhere('part_number', 'like', "%$s%");
+            }))
+            ->select('id', 'sku', 'name', 'part_number', 'stock_quantity', 'selling_price', 'our_price', 'is_active')
+            ->latest()
+            ->paginate(request('per_page', 10));
+
+        return response()->json($products);
+    }
 }

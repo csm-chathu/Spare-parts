@@ -42,6 +42,11 @@
           </div>
         </Teleport>
       </div>
+      <!-- Browse by supplier -->
+      <button @click="openBrowse"
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50 shrink-0">
+        <BuildingStorefrontIcon class="w-4 h-4" /> Browse
+      </button>
       <!-- Custom item -->
       <button @click="openCustomItem"
         class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50 shrink-0">
@@ -57,22 +62,238 @@
     <!-- ── Quick Sale modal ── -->
     <Teleport to="body">
       <div v-if="showQuickSale"
-        class="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center p-6"
+        class="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center p-4"
         @mousedown.self="showQuickSale = false">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden" style="max-height: 80vh">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <div class="bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden" style="width:1380px;max-width:calc(100vw - 32px);height:calc(100vh - 40px)">
+
+          <!-- Header -->
+          <div class="flex items-center justify-between px-6 py-3.5 border-b border-gray-100 bg-indigo-700 text-white shrink-0">
             <div class="flex items-center gap-2">
-              <BoltIcon class="w-5 h-5 text-indigo-600" />
-              <h3 class="text-base font-bold text-gray-800">Quick Sale</h3>
+              <BoltIcon class="w-5 h-5" />
+              <h3 class="text-base font-bold">Quick Sale</h3>
+              <span class="text-xs bg-indigo-500 px-2 py-0.5 rounded-full font-normal opacity-80">Separate from main cart</span>
             </div>
-            <button @click="showQuickSale = false" class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 text-sm">✕</button>
+            <button @click="showQuickSale = false" class="w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-white text-sm">✕</button>
           </div>
-          <div class="flex-1 flex flex-col items-center justify-center px-8 py-16 text-center">
-            <div class="w-16 h-16 rounded-2xl bg-indigo-100 flex items-center justify-center mb-4">
-              <BoltIcon class="w-8 h-8 text-indigo-500" />
+
+          <!-- Search bar -->
+          <div class="px-4 py-2.5 border-b border-gray-200 bg-gray-50 shrink-0 flex items-center gap-3">
+            <div class="flex-1 relative" ref="qsSearchContainer">
+              <MagnifyingGlassIcon class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input v-model="qsSearch" ref="qsSearchRef"
+                class="form-input pl-9 w-full text-sm py-2"
+                placeholder="Search part name, SKU or barcode…"
+                @input="onQsInput" @focus="onQsFocus"
+                @keydown.esc="qsShowDd=false"
+                @keydown.enter.prevent="onQsEnter"
+                @keydown.arrow-down.prevent="qsDdIdx=Math.min(qsResults.length-1,qsDdIdx+1)"
+                @keydown.arrow-up.prevent="qsDdIdx=Math.max(0,qsDdIdx-1)" />
+              <Teleport to="body">
+                <div v-if="qsShowDd && qsDdPos.width" ref="qsDdRef"
+                  class="fixed z-[10000] max-h-60 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl"
+                  :style="{top:qsDdPos.top+'px',left:qsDdPos.left+'px',width:qsDdPos.width+'px'}">
+                  <div v-if="qsLoading" class="px-3 py-3 text-sm text-gray-400 text-center">Searching…</div>
+                  <button v-for="(p,idx) in qsResults" :key="p.id" type="button"
+                    class="flex w-full items-center gap-3 px-3 py-2.5 text-left border-b border-gray-100 last:border-b-0 transition-colors"
+                    :class="idx===qsDdIdx?'bg-blue-100 text-blue-800':'hover:bg-blue-50 text-gray-700'"
+                    @mousedown.prevent="qsPick(p)" @mousemove="qsDdIdx=idx">
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm font-semibold truncate">{{ p.part_number||p.name }}</p>
+                      <p class="text-[11px] text-gray-400">{{ p.name }} · Stock: {{ p.stock_quantity }}</p>
+                    </div>
+                    <span class="font-bold text-blue-700 text-sm shrink-0">LKR {{ Number(p.selling_price).toLocaleString() }}</span>
+                  </button>
+                  <div v-if="!qsLoading&&!qsResults.length" class="px-3 py-3 text-sm text-gray-400 text-center">No parts found</div>
+                </div>
+              </Teleport>
             </div>
-            <h4 class="text-lg font-bold text-gray-700 mb-2">Quick Sale</h4>
-            <p class="text-sm text-gray-400 max-w-xs">This feature is coming soon. Quick sale will let you process simple cash transactions without a full cart.</p>
+          </div>
+
+          <!-- Body: items + sidebar -->
+          <div class="flex flex-1 min-h-0">
+
+            <!-- Items -->
+            <div class="flex-1 flex flex-col min-w-0">
+              <!-- Table header -->
+              <div class="flex items-center px-5 py-2 bg-gray-100 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase tracking-widest shrink-0">
+                <span class="w-16 shrink-0">Type</span>
+                <span class="flex-1">Description</span>
+                <span class="w-24 shrink-0 text-center">Qty</span>
+                <span class="w-28 shrink-0 text-right">Unit Price</span>
+                <span class="w-24 shrink-0 text-right">Discount</span>
+                <span class="w-28 shrink-0 text-right">Total</span>
+                <span class="w-14 shrink-0"></span>
+              </div>
+              <!-- Rows -->
+              <div class="flex-1 overflow-y-auto">
+                <div v-for="(item,i) in qsForm.items" :key="i"
+                  class="flex items-center px-5 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                  <div class="w-16 shrink-0">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full capitalize"
+                      :class="item.type==='part'?'bg-blue-100 text-blue-700':item.type==='labour'?'bg-green-100 text-green-700':'bg-gray-100 text-gray-600'">
+                      {{ item.type }}
+                    </span>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p class="font-medium text-gray-900 text-sm truncate">{{ item.description }}</p>
+                    <p v-if="item.product_ref?.sku" class="text-[10px] text-gray-400">SKU: {{ item.product_ref.sku }}</p>
+                  </div>
+                  <div class="w-24 shrink-0 flex items-center gap-1">
+                    <button @click="qsChangeQty(i,-1)" class="w-6 h-6 flex items-center justify-center rounded bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-sm shrink-0">−</button>
+                    <span class="flex-1 text-center text-sm font-semibold">{{ item.quantity }}</span>
+                    <button @click="qsChangeQty(i,1)"  class="w-6 h-6 flex items-center justify-center rounded bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-sm shrink-0">+</button>
+                  </div>
+                  <span class="w-28 shrink-0 text-right text-sm text-gray-700">{{ lkr(item.unit_price) }}</span>
+                  <div class="w-24 shrink-0">
+                    <input v-model.number="item.discount" type="number" min="0"
+                      @input="qsUpdateDiscount(i)" @focus="$event.target.select()"
+                      class="w-full text-right text-sm rounded px-1.5 py-0.5 border border-transparent focus:border-gray-300 focus:outline-none bg-transparent hover:bg-gray-100 focus:bg-white"
+                      :class="item.discount>0?'text-red-500 font-medium':'text-gray-400'" />
+                  </div>
+                  <span class="w-28 shrink-0 text-right text-sm font-bold text-blue-700">LKR {{ lkr(item._lineTotal) }}</span>
+                  <div class="w-14 shrink-0 flex justify-center">
+                  <button @click="qsForm.items.splice(i,1);qsRecalc()"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg bg-red-100 text-red-600 hover:bg-red-600 hover:text-white transition-colors">
+                    <TrashIcon class="w-4 h-4" />
+                  </button>
+                  </div>
+                </div>
+                <div v-if="!qsForm.items.length" class="flex flex-col items-center justify-center py-16 text-gray-400">
+                  <div class="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-3">
+                    <BoltIcon class="w-8 h-8 text-gray-300" />
+                  </div>
+                  <p class="font-medium text-gray-500 mb-1">No items yet</p>
+                  <p class="text-sm">Search for a part above to add it</p>
+                </div>
+              </div>
+              <!-- Subtotal bar -->
+              <div class="shrink-0 flex items-center justify-between px-5 py-2 border-t border-gray-200 bg-gray-100">
+                <span class="text-xs text-gray-500 uppercase font-semibold tracking-wider">{{ qsForm.items.length }} item{{ qsForm.items.length!==1?'s':'' }}</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-gray-400 uppercase font-semibold">Subtotal</span>
+                  <span class="text-base font-bold text-gray-800">LKR {{ lkr(qsSubtotal) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right sidebar -->
+            <div class="w-96 shrink-0 border-l border-gray-200 flex flex-col bg-gray-50">
+
+              <!-- Customer -->
+              <div class="px-4 py-3 border-b border-gray-200">
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Customer</p>
+                <button @click="qsShowCustomer=true" type="button"
+                  class="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white hover:border-blue-400 transition-colors text-left">
+                  <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-sm font-bold"
+                    :class="qsForm.customer_id?'bg-blue-600 text-white':'bg-gray-100 text-gray-400'">
+                    {{ qsForm.customer_id ? (customers.find(c=>c.id==qsForm.customer_id)?.name||'?').charAt(0).toUpperCase() : '?' }}
+                  </div>
+                  <span class="flex-1 text-sm font-medium text-gray-700 truncate">
+                    {{ qsForm.customer_id ? customers.find(c=>c.id==qsForm.customer_id)?.name : 'Walk-in Customer' }}
+                  </span>
+                  <span v-if="qsForm.customer_id" @click.stop="qsForm.customer_id=''" class="text-[10px] text-red-400 hover:text-red-600 font-semibold">✕</span>
+                </button>
+                <!-- inline customer search -->
+                <div v-if="qsShowCustomer" class="mt-2 border border-gray-200 rounded-lg bg-white overflow-hidden shadow-lg">
+                  <div class="relative p-2 border-b border-gray-100">
+                    <MagnifyingGlassIcon class="w-3.5 h-3.5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                    <input v-model="qsCustQ" ref="qsCustRef" class="form-input pl-8 w-full text-xs py-1.5" placeholder="Search customer…" />
+                  </div>
+                  <div class="max-h-40 overflow-y-auto">
+                    <button @click="qsForm.customer_id='';qsShowCustomer=false" type="button"
+                      class="flex w-full items-center gap-2 px-3 py-2 hover:bg-gray-50 text-xs border-b border-gray-50"
+                      :class="!qsForm.customer_id?'bg-blue-50':''">
+                      <UserIcon class="w-4 h-4 text-gray-400" /> Walk-in
+                      <span v-if="!qsForm.customer_id" class="ml-auto text-blue-600 font-semibold text-[10px]">✓</span>
+                    </button>
+                    <button v-for="c in qsFilteredCustomers" :key="c.id"
+                      @click="qsForm.customer_id=c.id;qsShowCustomer=false" type="button"
+                      class="flex w-full items-center gap-2 px-3 py-2 hover:bg-blue-50 text-xs"
+                      :class="qsForm.customer_id==c.id?'bg-blue-50':''">
+                      <span class="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0">{{ c.name.charAt(0) }}</span>
+                      <div class="flex-1 min-w-0 text-left">
+                        <p class="font-semibold truncate">{{ c.name }}</p>
+                        <p v-if="c.phone" class="text-gray-400 text-[10px]">{{ c.phone }}</p>
+                      </div>
+                      <span v-if="qsForm.customer_id==c.id" class="text-blue-600 font-semibold text-[10px]">✓</span>
+                    </button>
+                    <p v-if="!qsFilteredCustomers.length" class="text-center text-xs text-gray-400 py-3">No results</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Payment method -->
+              <div class="px-4 py-3 border-b border-gray-200">
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Payment Method</p>
+                <div class="flex gap-1.5">
+                  <button v-for="m in [{v:'cash',label:'Cash',cls:'green'},{v:'card',label:'Card',cls:'blue'},{v:'cheque',label:'Cheque',cls:'orange'}]" :key="m.v"
+                    @click="qsForm.payment_method=m.v;qsOnStatusChange()" type="button"
+                    class="flex-1 py-2 rounded-lg text-xs font-bold transition-all border"
+                    :class="qsForm.payment_method===m.v
+                      ? m.v==='cash'  ?'bg-green-600 text-white border-green-600 shadow'
+                      : m.v==='card'  ?'bg-blue-600 text-white border-blue-600 shadow'
+                                      :'bg-orange-500 text-white border-orange-500 shadow'
+                      : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400'">
+                    {{ m.label }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Payment status -->
+              <div class="px-4 py-3 border-b border-gray-200">
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Payment Status</p>
+                <div class="flex gap-1.5">
+                  <button v-for="s in [{v:'paid',label:'Paid'},{v:'pending',label:'Pending'},{v:'partial',label:'Partial'}]" :key="s.v"
+                    @click="qsForm.payment_status=s.v;qsOnStatusChange()" type="button"
+                    class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors border"
+                    :class="qsForm.payment_status===s.v
+                      ? s.v==='paid'   ?'bg-green-500 text-white border-green-500'
+                      : s.v==='pending'?'bg-yellow-500 text-white border-yellow-500'
+                                       :'bg-orange-500 text-white border-orange-500'
+                      : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'">
+                    {{ s.label }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Discount + totals -->
+              <div class="px-4 py-3 border-b border-gray-200 space-y-2 flex-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs text-gray-500">Discount (LKR)</span>
+                  <input v-model.number="qsForm.discount" type="number" min="0"
+                    class="w-24 text-right text-sm font-bold text-red-600 rounded border border-red-200 bg-white px-2 py-0.5 focus:outline-none focus:border-red-400"
+                    @input="qsRecalc" @focus="$event.target.select()" />
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs text-gray-500">Amount Paid</span>
+                  <input :value="qsAmtDisplay" type="text" inputmode="numeric"
+                    @focus="e=>{e.target.value=qsForm.amount_paid||'';e.target.select()}"
+                    @blur="qsAmtDisplay=lkr(qsForm.amount_paid)"
+                    @input="e=>{const n=parseFloat(e.target.value.replace(/,/g,''))||0;qsForm.amount_paid=n;qsAmtDisplay=e.target.value}"
+                    class="w-28 text-right text-sm font-bold border-2 border-green-400 rounded-lg px-2 py-1 text-green-700 focus:outline-none focus:border-green-600 bg-white" />
+                </div>
+                <div v-if="qsForm.payment_status==='paid'&&qsForm.amount_paid>qsTotal"
+                  class="text-xs text-green-600 font-semibold text-right">Change: LKR {{ lkr(qsForm.amount_paid-qsTotal) }}</div>
+                <div v-if="qsForm.payment_status==='partial'&&qsForm.amount_paid<qsTotal"
+                  class="text-xs text-yellow-600 font-semibold text-right">Balance: LKR {{ lkr(qsTotal-qsForm.amount_paid) }}</div>
+              </div>
+
+              <!-- Grand total + action -->
+              <div class="shrink-0">
+                <div class="bg-gray-900 text-white px-4 py-3 text-center">
+                  <p class="text-[10px] text-gray-400 uppercase font-semibold tracking-wider mb-0.5">Grand Total</p>
+                  <p class="text-2xl font-black"><span class="text-sm font-normal text-gray-400 mr-1">LKR</span>{{ lkr(qsTotal) }}</p>
+                </div>
+                <p v-if="qsError" class="px-4 py-1.5 text-xs text-red-600 bg-red-50 text-center">{{ qsError }}</p>
+                <button @click="qsSubmit" :disabled="qsSaving||!qsForm.items.length"
+                  class="w-full flex items-center justify-center gap-2 py-5 bg-green-600 hover:bg-green-700 disabled:opacity-40 text-white font-bold text-lg transition-colors">
+                  <ArrowPathIcon v-if="qsSaving" class="w-5 h-5 animate-spin" />
+                  <CheckCircleIcon v-else class="w-5 h-5" />
+                  {{ qsSaving ? 'Processing…' : 'Complete Sale' }}
+                </button>
+              </div>
+
+            </div>
           </div>
         </div>
       </div>
@@ -148,6 +369,123 @@
               Add to Cart
             </button>
           </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ── Browse Supplier → Products modal ── -->
+    <Teleport to="body">
+      <div v-if="showBrowse"
+        class="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center p-4"
+        @mousedown.self="showBrowse=false">
+        <div class="bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden" style="width:1000px;max-width:calc(100vw - 32px);height:85vh">
+
+          <!-- Header -->
+          <div class="flex items-center gap-3 px-6 py-4 border-b border-gray-100 shrink-0">
+            <button v-if="browseStep==='products'" @click="browseStep='suppliers';browseSearch=''"
+              class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 shrink-0">
+              <ChevronLeftIcon class="w-5 h-5" />
+            </button>
+            <BuildingStorefrontIcon class="w-5 h-5 text-gray-400 shrink-0" />
+            <div class="flex-1 min-w-0">
+              <h3 class="text-base font-bold text-gray-800">
+                {{ browseStep==='suppliers' ? 'Browse by Supplier' : browseActiveSupplier?.name }}
+              </h3>
+              <p class="text-xs text-gray-400">{{ browseStep==='suppliers' ? 'Select a supplier to view their products' : 'Click a product to add it to the cart' }}</p>
+            </div>
+            <button @click="showBrowse=false" class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 text-sm shrink-0">✕</button>
+          </div>
+
+          <!-- Search -->
+          <div class="px-6 py-3 border-b border-gray-100 shrink-0">
+            <div class="relative">
+              <MagnifyingGlassIcon class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input v-model="browseSearch" class="form-input pl-9 w-full text-sm"
+                :placeholder="browseStep==='suppliers' ? 'Search suppliers…' : 'Search by name, SKU, part number…'"
+                @input="browseStep==='products' && debouncedBrowseProducts()" />
+            </div>
+          </div>
+
+          <!-- Supplier list -->
+          <div v-if="browseStep==='suppliers'" class="flex-1 overflow-y-auto p-4">
+            <div v-if="browseSuppliersLoading" class="flex items-center justify-center py-16 text-gray-400 text-sm">Loading…</div>
+            <div v-else class="grid grid-cols-3 gap-3">
+              <button v-for="s in filteredBrowseSuppliers" :key="s.id"
+                @click="selectBrowseSupplier(s)"
+                class="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:border-blue-400 hover:bg-blue-50 transition-colors text-left group">
+                <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                  {{ s.name.charAt(0).toUpperCase() }}
+                </div>
+                <div class="min-w-0">
+                  <p class="font-semibold text-sm text-gray-800 truncate">{{ s.name }}</p>
+                  <p v-if="s.products_count != null" class="text-xs text-gray-400">{{ s.products_count }} products</p>
+                </div>
+              </button>
+              <div v-if="!filteredBrowseSuppliers.length" class="col-span-3 text-center text-gray-400 text-sm py-12">No suppliers found</div>
+            </div>
+          </div>
+
+          <!-- Products list -->
+          <div v-else class="flex-1 overflow-y-auto">
+            <div v-if="browseProductsLoading" class="flex items-center justify-center py-16 text-gray-400 text-sm">Loading…</div>
+            <table v-else class="w-full">
+              <thead class="bg-gray-50 border-b sticky top-0">
+                <tr>
+                  <th class="table-th w-1/2">Name</th>
+                  <th class="table-th w-36">Part No.</th>
+                  <th class="table-th text-right w-20">Stock</th>
+                  <th class="table-th text-right w-32">Price</th>
+                  <th class="table-th w-32"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr v-for="p in browseProducts.data" :key="p.id" class="hover:bg-gray-50">
+                  <td class="table-td">
+                    <div class="font-medium leading-snug">{{ p.name }}</div>
+                    <div v-if="p.sku" class="text-[11px] font-mono text-gray-400 mt-0.5 truncate max-w-xs">{{ p.sku }}</div>
+                  </td>
+                  <td class="table-td max-w-[144px]">
+                    <span :title="p.part_number" class="block truncate text-sm text-gray-500 font-mono">{{ p.part_number || '—' }}</span>
+                  </td>
+                  <td class="table-td text-right">
+                    <span :class="p.stock_quantity <= 0 ? 'text-red-600 font-medium' : 'text-gray-800'">{{ p.stock_quantity }}</span>
+                  </td>
+                  <td class="table-td text-right font-semibold text-blue-700">
+                    LKR {{ Number(p.selling_price).toLocaleString() }}
+                  </td>
+                  <td class="table-td">
+                    <button @click="browseAddToCart(p)"
+                      :class="browseAddedIds.has(p.id)
+                        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-green-100 text-green-700'
+                        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-blue-600 text-white hover:bg-blue-700 transition-colors'">
+                      <CheckIcon v-if="browseAddedIds.has(p.id)" class="w-3.5 h-3.5" />
+                      <PlusIcon v-else class="w-3.5 h-3.5" />
+                      {{ browseAddedIds.has(p.id) ? 'Added' : 'Add to Cart' }}
+                    </button>
+                  </td>
+                </tr>
+                <tr v-if="!browseProducts.data?.length">
+                  <td colspan="5" class="table-td text-center text-gray-400 py-10">No products found</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Products pagination -->
+          <div v-if="browseStep==='products' && browseProducts.last_page > 1"
+            class="flex items-center justify-between px-6 py-3 border-t border-gray-100 shrink-0 text-sm text-gray-600">
+            <span class="text-xs text-gray-400">Page {{ browseProducts.current_page }} of {{ browseProducts.last_page }} — {{ browseProducts.total }} products</span>
+            <div class="flex gap-1">
+              <button v-for="pg in browsePageRange" :key="pg"
+                @click="pg!=='…'&&(browsePage=pg,fetchBrowseProducts())"
+                :disabled="pg==='…'"
+                :class="['px-3 py-1 rounded-md border text-xs font-medium transition',
+                  pg===browseProducts.current_page?'bg-blue-600 text-white border-blue-600':
+                  pg==='…'?'cursor-default border-transparent text-gray-400':
+                  'bg-white hover:bg-gray-50 border-gray-200']">{{ pg }}</button>
+            </div>
+          </div>
+
         </div>
       </div>
     </Teleport>
@@ -246,6 +584,11 @@
           </div>
         </div>
 
+
+        <!-- ── Error banner ── -->
+        <div v-if="error" class="shrink-0 px-5 py-2 bg-red-50 border-t border-red-200 text-red-600 text-xs font-medium text-center">
+          {{ error }}
+        </div>
 
         <!-- ── Subtotal bar ── -->
         <div class="shrink-0 flex items-center justify-between px-5 py-2 border-t border-gray-200 bg-gray-100">
@@ -451,7 +794,6 @@
               <span class="text-xs opacity-70 font-normal">F10 / F12</span>
             </button>
           </div>
-          <p v-if="error" class="px-4 py-1 text-xs text-red-600 bg-red-50 text-center">{{ error }}</p>
         </div>
       </div>
 
@@ -470,6 +812,7 @@ import {
   CheckCircleIcon, ArrowPathIcon, MagnifyingGlassIcon,
   ExclamationTriangleIcon, DocumentTextIcon, QrCodeIcon,
   BanknotesIcon, CreditCardIcon, BuildingLibraryIcon,
+  BuildingStorefrontIcon, ChevronLeftIcon, CheckIcon,
 } from '@heroicons/vue/24/outline'
 
 const router        = useRouter()
@@ -485,6 +828,237 @@ const showNewCustomer    = ref(false)
 const showCustomerSearch = ref(false)
 const showQuickSale      = ref(false)
 const cartRestored       = ref(false)
+
+// ── Quick Sale state ────────────────────────────────────────────────────────
+const qsForm = reactive({
+  customer_id: '', payment_method: 'cash', payment_status: 'paid',
+  discount: 0, amount_paid: 0, items: [],
+})
+const qsSaving      = ref(false)
+const qsError       = ref('')
+const qsSearch      = ref('')
+const qsResults     = ref([])
+const qsLoading     = ref(false)
+const qsShowDd      = ref(false)
+const qsDdIdx       = ref(-1)
+const qsDdPos       = ref({ top: 0, left: 0, width: 0 })
+const qsSearchRef   = ref(null)
+const qsSearchContainer = ref(null)
+const qsDdRef       = ref(null)
+const qsAmtDisplay  = ref('0')
+const qsShowCustomer = ref(false)
+const qsCustQ       = ref('')
+const qsCustRef     = ref(null)
+let qsTimer = null
+
+const qsSubtotal = computed(() => qsForm.items.reduce((s, i) => s + (i._lineTotal || 0), 0))
+const qsTotal    = computed(() => Math.max(0, qsSubtotal.value - (qsForm.discount || 0)))
+
+const qsFilteredCustomers = computed(() => {
+  const q = qsCustQ.value.trim().toLowerCase()
+  if (!q) return customers.value
+  return customers.value.filter(c => c.name.toLowerCase().includes(q) || (c.phone && c.phone.includes(q)))
+})
+
+watch(qsShowCustomer, v => { if (v) { qsCustQ.value = ''; nextTick(() => qsCustRef.value?.focus()) } })
+
+function qsRecalc() {
+  if (qsForm.payment_status === 'paid') {
+    qsForm.amount_paid = qsTotal.value
+    qsAmtDisplay.value = lkr(qsTotal.value)
+  }
+}
+
+function qsOnStatusChange() {
+  if (qsForm.payment_status === 'paid')    { qsForm.amount_paid = qsTotal.value; qsAmtDisplay.value = lkr(qsTotal.value) }
+  if (qsForm.payment_status === 'pending') { qsForm.amount_paid = 0; qsAmtDisplay.value = '0' }
+}
+
+function qsUpdateDdPos() {
+  const el = qsSearchContainer.value
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  qsDdPos.value = { top: r.bottom + 4, left: r.left, width: r.width }
+}
+
+function onQsFocus() { if (qsSearch.value.trim()) { qsUpdateDdPos(); qsShowDd.value = true } }
+
+function onQsInput() {
+  clearTimeout(qsTimer)
+  const q = qsSearch.value.trim()
+  if (!q) { qsShowDd.value = false; qsResults.value = []; return }
+  qsUpdateDdPos(); qsShowDd.value = true; qsLoading.value = true
+  qsTimer = setTimeout(async () => {
+    try {
+      const { data } = await axios.get('/api/products', { params: { search: q, per_page: 20 } })
+      qsResults.value = data.data ?? data; qsDdIdx.value = -1
+    } finally { qsLoading.value = false }
+  }, 300)
+}
+
+function onQsEnter() {
+  if (qsShowDd.value && qsDdIdx.value >= 0 && qsResults.value[qsDdIdx.value]) {
+    qsPick(qsResults.value[qsDdIdx.value])
+  }
+}
+
+function qsPick(p) {
+  const price = Number(p.selling_price) || 0
+  const ourPrice = Number(p.our_price) || 0
+  const lineTotal = ourPrice || price
+  const existing = qsForm.items.find(i => i.product_id === p.id)
+  if (existing) {
+    existing.quantity++
+    existing._lineTotal = ((existing.our_price || existing.unit_price) * existing.quantity) - (existing.discount || 0)
+  } else {
+    qsForm.items.push({
+      type: 'part', description: p.name, product_id: p.id, product_ref: p,
+      quantity: 1, unit_price: price, our_price: ourPrice, discount: 0, _lineTotal: lineTotal,
+    })
+  }
+  qsSearch.value = ''; qsShowDd.value = false; qsResults.value = []
+  qsRecalc()
+  nextTick(() => qsSearchRef.value?.focus())
+}
+
+function qsChangeQty(i, delta) {
+  const item = qsForm.items[i]
+  const next = item.quantity + delta
+  if (next < 1) return
+  item.quantity = next
+  item._lineTotal = ((item.our_price || item.unit_price) * item.quantity) - (item.discount || 0)
+  qsRecalc()
+}
+
+function qsUpdateDiscount(i) {
+  const item = qsForm.items[i]
+  item.discount = Math.max(0, item.discount || 0)
+  item._lineTotal = ((item.our_price || item.unit_price) * item.quantity) - item.discount
+  qsRecalc()
+}
+
+async function qsSubmit() {
+  qsSaving.value = true; qsError.value = ''
+  try {
+    const { data } = await axios.post('/api/sales', {
+      customer_id:    qsForm.customer_id || null,
+      payment_method: qsForm.payment_method,
+      payment_status: qsForm.payment_status,
+      sale_type:      'instant',
+      discount:       qsForm.discount,
+      tax: 0, tax_rate: 0,
+      amount_paid:    qsForm.amount_paid,
+      total:          qsTotal.value,
+      subtotal:       qsSubtotal.value,
+      is_draft:       false,
+      items: qsForm.items.map(i => ({
+        product_id: i.product_id || null, type: i.type, description: i.description,
+        quantity: i.quantity, unit_price: i.unit_price, our_price: i.our_price || null, discount: i.discount,
+      })),
+    })
+    // Open receipt in new tab so main cart is untouched
+    window.open(`/sales/${data.id}?print=1`, '_blank')
+    // Reset quick sale
+    qsForm.items = []; qsForm.customer_id = ''; qsForm.discount = 0
+    qsForm.payment_method = 'cash'; qsForm.payment_status = 'paid'; qsForm.amount_paid = 0
+    qsAmtDisplay.value = '0'
+    showQuickSale.value = false
+  } catch (e) {
+    qsError.value = e.response?.data?.message
+      ?? Object.values(e.response?.data?.errors ?? {}).flat().join(', ')
+      ?? 'An error occurred.'
+  } finally { qsSaving.value = false }
+}
+// ── End Quick Sale ───────────────────────────────────────────────────────────
+
+// ── Browse Supplier → Products ───────────────────────────────────────────────
+const showBrowse            = ref(false)
+const browseStep            = ref('suppliers')   // 'suppliers' | 'products'
+const browseSuppliers       = ref([])
+const browseSuppliersLoading = ref(false)
+const browseActiveSupplier  = ref(null)
+const browseProducts        = ref({ data: [], last_page: 1, current_page: 1, total: 0 })
+const browseProductsLoading = ref(false)
+const browseSearch          = ref('')
+const browsePage            = ref(1)
+const browseAddedIds        = ref(new Set())
+let browseProductsTimer     = null
+
+const filteredBrowseSuppliers = computed(() => {
+  const q = browseSearch.value.trim().toLowerCase()
+  if (!q) return browseSuppliers.value
+  return browseSuppliers.value.filter(s => s.name.toLowerCase().includes(q))
+})
+
+const browsePageRange = computed(() => {
+  const last = browseProducts.value.last_page
+  const cur  = browseProducts.value.current_page
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1)
+  const pages = new Set([1, last, cur, cur - 1, cur + 1].filter(n => n >= 1 && n <= last))
+  const sorted = [...pages].sort((a, b) => a - b)
+  const result = []
+  let prev = 0
+  for (const n of sorted) { if (n - prev > 1) result.push('…'); result.push(n); prev = n }
+  return result
+})
+
+async function openBrowse() {
+  showBrowse.value   = true
+  browseStep.value   = 'suppliers'
+  browseSearch.value = ''
+  if (browseSuppliers.value.length) return
+  browseSuppliersLoading.value = true
+  try {
+    const { data } = await axios.get('/api/suppliers', { params: { per_page: 100 } })
+    browseSuppliers.value = data.data ?? data
+  } finally { browseSuppliersLoading.value = false }
+}
+
+async function selectBrowseSupplier(s) {
+  browseActiveSupplier.value = s
+  browseStep.value  = 'products'
+  browseSearch.value = ''
+  browsePage.value  = 1
+  browseAddedIds.value = new Set()
+  await fetchBrowseProducts()
+}
+
+async function fetchBrowseProducts() {
+  browseProductsLoading.value = true
+  try {
+    const { data } = await axios.get(`/api/suppliers/${browseActiveSupplier.value.id}/products`, {
+      params: { page: browsePage.value, search: browseSearch.value, per_page: 15 },
+    })
+    browseProducts.value = data
+  } finally { browseProductsLoading.value = false }
+}
+
+function debouncedBrowseProducts() {
+  clearTimeout(browseProductsTimer)
+  browseProductsTimer = setTimeout(() => { browsePage.value = 1; fetchBrowseProducts() }, 350)
+}
+
+function browseAddToCart(p) {
+  const price    = Number(p.selling_price) || 0
+  const ourPrice = Number(p.our_price) || 0
+  const existing = form.items.find(i => i.product_id === p.id)
+  if (existing) {
+    existing.quantity++
+    existing._lineTotal = ((existing.our_price || existing.unit_price) * existing.quantity) - (existing.discount || 0)
+  } else {
+    form.items.push({
+      type: 'part', description: p.name, product_id: p.id, product_ref: p,
+      quantity: 1, unit_price: price, our_price: ourPrice, discount: 0,
+      _lineTotal: ourPrice || price,
+    })
+  }
+  recalc()
+  browseAddedIds.value = new Set([...browseAddedIds.value, p.id])
+  setTimeout(() => {
+    browseAddedIds.value = new Set([...browseAddedIds.value].filter(id => id !== p.id))
+  }, 2000)
+}
+// ── End Browse ───────────────────────────────────────────────────────────────
 const customerSearchQuery = ref('')
 const customerSearchRef   = ref(null)
 const savingCustomer   = ref(false)

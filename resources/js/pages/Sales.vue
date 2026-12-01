@@ -76,24 +76,31 @@
 
     <!-- Table -->
     <div class="card p-0 overflow-hidden">
+      <!-- Column visibility -->
+      <div class="flex items-center gap-4 px-3 py-2 bg-gray-50 border-b border-gray-200 text-xs text-gray-600">
+        <span class="font-medium text-gray-500 shrink-0">Columns:</span>
+        <label v-for="col in salesColDefs" :key="col.key" class="flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" v-model="salesCols[col.key]" @change="saveSalesCols" class="accent-blue-600" /> {{ col.label }}
+        </label>
+      </div>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[700px]">
           <thead class="bg-gray-50 border-b border-gray-200">
             <tr>
               <th class="table-th w-36">Invoice</th>
-              <th class="table-th w-48">Customer</th>
-              <th class="table-th w-28">Vehicle No.</th>
-              <th class="table-th w-28">Date</th>
+              <th v-if="salesCols.customer" class="table-th w-48">Customer</th>
+              <th v-if="salesCols.vehicle" class="table-th w-28">Vehicle No.</th>
+              <th v-if="salesCols.date" class="table-th w-28">Date</th>
               <th class="table-th w-36 text-right">Total</th>
-              <th class="table-th w-32">Payment</th>
-              <th class="table-th w-24">Delivery</th>
-              <th class="table-th w-24">Status</th>
+              <th v-if="salesCols.payment" class="table-th w-32">Payment</th>
+              <th v-if="salesCols.delivery" class="table-th w-24">Delivery</th>
+              <th v-if="salesCols.status" class="table-th w-24">Status</th>
               <th class="table-th w-28 text-right">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
             <tr v-if="loading">
-              <td colspan="9" class="table-td text-center py-10 text-gray-400">
+              <td :colspan="3 + Object.values(salesCols).filter(Boolean).length" class="table-td text-center py-10 text-gray-400">
                 <div class="flex items-center justify-center gap-2">
                   <ArrowPathIcon class="w-4 h-4 animate-spin" /> Loading…
                 </div>
@@ -114,7 +121,7 @@
                     </span>
                   </div>
                 </td>
-                <td class="table-td">
+                <td v-if="salesCols.customer" class="table-td">
                   <div class="flex items-center gap-2">
                     <div class="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 font-bold text-xs shrink-0">
                       {{ (s.customer?.name ?? 'W')[0].toUpperCase() }}
@@ -125,14 +132,14 @@
                     </div>
                   </div>
                 </td>
-                <td class="table-td">
+                <td v-if="salesCols.vehicle" class="table-td">
                   <span v-if="s.customer?.vehicle_number"
                     class="font-mono text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded">
                     {{ s.customer.vehicle_number }}
                   </span>
                   <span v-else class="text-gray-300 text-xs">—</span>
                 </td>
-                <td class="table-td text-xs text-gray-500">
+                <td v-if="salesCols.date" class="table-td text-xs text-gray-500">
                   <div>{{ fmtDate(s.sold_at) }}</div>
                   <div class="text-gray-400">{{ formatTime(s.sold_at) }}</div>
                 </td>
@@ -140,16 +147,16 @@
                   <span class="font-bold text-amber-700">LKR {{ Number(s.total).toLocaleString() }}</span>
                   <div v-if="s.tax > 0" class="text-[10px] text-gray-400 mt-0.5">Tax: LKR {{ Number(s.tax).toLocaleString() }}</div>
                 </td>
-                <td class="table-td">
+                <td v-if="salesCols.payment" class="table-td">
                   <span :class="methodClass(s.payment_method)"
                     class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full capitalize">
                     {{ s.payment_method?.replace('_', ' ') }}
                   </span>
                 </td>
-                <td class="table-td text-xs">
+                <td v-if="salesCols.delivery" class="table-td text-xs">
                   <span class="badge" :class="deliveryClass(s.delivery_status)">{{ s.delivery_status || 'delivered' }}</span>
                 </td>
-                <td class="table-td">
+                <td v-if="salesCols.status" class="table-td">
                   <span :class="statusClass(s.payment_status)" class="badge capitalize">{{ s.payment_status }}</span>
                 </td>
                 <td class="table-td text-right">
@@ -178,7 +185,7 @@
                 </td>
               </tr>
               <tr v-if="!sales.data?.length">
-                <td colspan="9" class="table-td text-center py-12">
+                <td :colspan="3 + Object.values(salesCols).filter(Boolean).length" class="table-td text-center py-12">
                   <div class="flex flex-col items-center gap-2 text-gray-400">
                     <ReceiptPercentIcon class="w-10 h-10 opacity-30" />
                     <span>No sales found</span>
@@ -301,6 +308,26 @@ import { fmtDate } from '../utils/date.js'
 
 const router       = useRouter()
 const route        = useRoute()
+
+const SALES_COLS_KEY = 'sales_columns'
+const salesColDefs = [
+  { key: 'customer',  label: 'Customer' },
+  { key: 'vehicle',   label: 'Vehicle No.' },
+  { key: 'date',      label: 'Date' },
+  { key: 'payment',   label: 'Payment' },
+  { key: 'delivery',  label: 'Delivery' },
+  { key: 'status',    label: 'Status' },
+]
+function loadSalesCols() {
+  try {
+    const raw = localStorage.getItem(SALES_COLS_KEY)
+    if (raw) return { ...{ customer: true, vehicle: true, date: true, payment: true, delivery: true, status: true }, ...JSON.parse(raw) }
+  } catch {}
+  return { customer: true, vehicle: true, date: true, payment: true, delivery: true, status: true }
+}
+const salesCols = ref(loadSalesCols())
+function saveSalesCols() { localStorage.setItem(SALES_COLS_KEY, JSON.stringify(salesCols.value)) }
+
 const sales        = ref({ data: [] })
 const search       = ref('')
 const page         = ref(1)
