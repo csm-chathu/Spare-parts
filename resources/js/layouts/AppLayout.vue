@@ -88,7 +88,13 @@
 
       <!-- Page -->
       <main class="flex-1 overflow-auto p-6">
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <transition name="page" mode="out-in">
+            <keep-alive :max="10">
+              <component :is="Component" :key="$route.fullPath" />
+            </keep-alive>
+          </transition>
+        </router-view>
       </main>
     </div>
 
@@ -266,3 +272,10 @@ function isNavActive(targetPath) {
   return route.path === targetPath || route.path.startsWith(`${targetPath}/`)
 }
 </script>
+
+<style>
+.page-enter-active,
+.page-leave-active { transition: opacity 0.1s ease; }
+.page-enter-from,
+.page-leave-to    { opacity: 0; }
+</style>
