@@ -19,3 +19,5 @@ yarn-error.log
 /.vscode
 /.claude
 *.zip
+/electron/node_modules
+/electron/dist

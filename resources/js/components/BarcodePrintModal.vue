@@ -53,7 +53,13 @@
           </button>
         </div>
 
-        <div class="flex justify-end gap-2 mt-4">
+        <!-- Print tips -->
+        <div class="mt-3 flex items-start gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
+          <svg class="w-3.5 h-3.5 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>In the print dialog: set <strong>Margins → None</strong>, <strong>Scale → 100%</strong>, and <strong>Paper size</strong> to match your label ({{ currentSize.w }} × {{ currentSize.h }}).</span>
+        </div>
+
+        <div class="flex justify-end gap-2 mt-3">
           <button @click="$emit('close')" class="px-3 py-1.5 text-sm border rounded-lg text-gray-600 hover:bg-gray-50">Cancel</button>
           <button @click="doPrint"
             class="px-4 py-1.5 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold">
@@ -106,7 +112,8 @@ function saveOpts() { localStorage.setItem(OPTS_KEY, JSON.stringify({ labelSize:
 
 function barcodeSvg(value) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  JsBarcode(svg, String(value), { format: 'CODE128', width: 2, height: 72, margin: 0, marginLeft: 3, marginRight: 3, displayValue: false })
+  // width:1 gives thinner bars — better resolution on small thermal labels
+  JsBarcode(svg, String(value), { format: 'CODE128', width: 1, height: 72, margin: 0, marginLeft: 2, marginRight: 2, displayValue: false })
   svg.setAttribute('preserveAspectRatio', 'none')
   return svg.outerHTML
 }
@@ -168,7 +175,17 @@ function refresh() {
 
 function doPrint() {
   const html = pageHtml(labelHtml(), qty.value)
-  if (window.electronAPI?.printBarcode) { window.electronAPI.printBarcode(html); emit('close'); return }
+  if (window.electronAPI?.printBarcode) {
+    const size = currentSize.value
+    const mmToMicrons = s => Math.round(parseFloat(s) * 1000)
+    const wMm = opts.twoUp ? parseFloat(size.w) * 2 + (opts.gap ?? 0) : parseFloat(size.w)
+    window.electronAPI.printBarcode(html, {
+      width:  Math.round(wMm * 1000),
+      height: mmToMicrons(size.h),
+    })
+    emit('close')
+    return
+  }
   const iframe = document.createElement('iframe')
   iframe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:none;'
   document.body.appendChild(iframe)
