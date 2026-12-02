@@ -13,9 +13,17 @@
           {{ t.label }}
         </button>
       </div>
-      <button @click="openDirectGRN" class="btn-primary flex items-center gap-2">
-        <span class="text-lg leading-none">+</span> New Direct GRN
-      </button>
+      <div class="flex items-center gap-3">
+        <button v-if="holdInfo" @click="openHeldGRN" type="button"
+          class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9V5a1 1 0 00-1-1H6a1 1 0 00-1 1v14a1 1 0 001 1h3a1 1 0 001-1v-4m4-10v14m0 0h3a1 1 0 001-1V5a1 1 0 00-1-1h-3a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg>
+          Held GRN
+          <span v-if="holdInfo.supplierName" class="font-normal text-amber-600 text-xs">({{ holdInfo.supplierName }})</span>
+        </button>
+        <button @click="openDirectGRN" class="btn-primary flex items-center gap-2">
+          <span class="text-lg leading-none">+</span> New Direct GRN
+        </button>
+      </div>
     </div>
 
     <!-- ─── GRN RECORDS TAB ─── -->
@@ -218,7 +226,6 @@
                   <th class="px-3 py-2 text-right">Ordered</th>
                   <th class="px-3 py-2 text-right">Received</th>
                   <th class="px-3 py-2 text-left">Batch</th>
-                  <th class="px-3 py-2 text-left">Expiry</th>
                   <th class="px-3 py-2 text-right">Unit Cost</th>
                   <th class="px-3 py-2 text-right">Sell Price</th>
                   <th class="px-3 py-2 text-right">Line Total</th>
@@ -254,7 +261,6 @@
                     <span v-if="item.batch_number" class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs">{{ item.batch_number }}</span>
                     <span v-else class="text-gray-400">—</span>
                   </td>
-                  <td class="px-3 py-2 text-xs text-gray-600">{{ item.expiry_date ?? '—' }}</td>
                   <td class="px-3 py-2 text-right">{{ numFmt(item.unit_cost) }}</td>
                   <td class="px-3 py-2 text-right text-blue-700">{{ numFmt(item.selling_price) }}</td>
                   <td class="px-3 py-2 text-right font-semibold">{{ numFmt(item.total) }}</td>
@@ -354,7 +360,6 @@
                   <th class="px-3 py-2 text-right w-28">Receive Qty</th>
                   <th class="px-3 py-2 text-right w-28">Unit Cost</th>
                   <th class="px-3 py-2 text-left w-32">Batch No.</th>
-                  <th class="px-3 py-2 text-left w-32">Expiry Date</th>
                 </tr>
               </thead>
               <tbody class="divide-y">
@@ -370,9 +375,6 @@
                   </td>
                   <td class="px-3 py-2">
                     <input v-model="row._batch" class="form-input" placeholder="Optional" />
-                  </td>
-                  <td class="px-3 py-2">
-                    <input v-model="row._expiry" type="date" class="form-input" />
                   </td>
                 </tr>
               </tbody>
@@ -394,134 +396,13 @@
     </div>
 
     <!-- ── DIRECT GRN MODAL ── -->
-    <div v-if="directGRN.open" class="fixed inset-0 z-50 flex items-start justify-center bg-black/40 overflow-y-auto py-8">
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-7xl mx-4">
-        <div class="flex items-center justify-between px-6 py-4 border-b">
-          <h3 class="text-lg font-semibold">New Direct GRN (Walk-in Delivery)</h3>
-          <button @click="directGRN.open = false" class="text-gray-400 hover:text-gray-600 text-xl">✕</button>
-        </div>
-        <div class="p-6 flex gap-6 min-h-0">
-
-          <!-- Left: GRN details -->
-          <div class="w-72 flex-shrink-0 space-y-4">
-            <div>
-              <label class="form-label">Supplier *</label>
-              <SearchableSelect v-model="directGRN.supplier_id" :options="suppliers" placeholder="Search supplier…" />
-            </div>
-            <div>
-              <label class="form-label">Supplier Invoice / Ref No.</label>
-              <input v-model="directGRN.supplier_ref" class="form-input" placeholder="e.g. INV-2024-001" />
-            </div>
-            <div>
-              <label class="form-label">GRN Date</label>
-              <input v-model="directGRN.grn_date" type="date" class="form-input" />
-            </div>
-            <div>
-              <label class="form-label">Payment Method</label>
-              <select v-model="directGRN.payment_method" class="form-input">
-                <option value="cash">Cash</option>
-                <option value="bank_transfer">Bank Transfer</option>
-                <option value="cheque">Cheque</option>
-                <option value="credit">Credit (Pay Later)</option>
-              </select>
-            </div>
-            <template v-if="directGRN.payment_method === 'cheque'">
-              <div>
-                <label class="form-label">Cheque Number *</label>
-                <input v-model="directGRN.cheque_number" class="form-input" />
-              </div>
-              <div>
-                <label class="form-label">Cheque Date *</label>
-                <input v-model="directGRN.cheque_date" type="date" class="form-input" />
-              </div>
-              <div>
-                <label class="form-label">Bank Name *</label>
-                <input v-model="directGRN.cheque_bank_name" class="form-input" />
-              </div>
-            </template>
-            <template v-if="directGRN.payment_method === 'credit'">
-              <div>
-                <label class="form-label">Payment Due Date *</label>
-                <input v-model="directGRN.credit_due_date" type="date" class="form-input" />
-                <p v-if="directGRN.credit_due_date && isOverdue(directGRN.credit_due_date)"
-                  class="text-xs text-amber-600 mt-1">⚠ Due date is in the past</p>
-              </div>
-            </template>
-            <div>
-              <label class="form-label">Notes</label>
-              <textarea v-model="directGRN.notes" class="form-input" rows="3" />
-            </div>
-            <div v-if="directGRN.error" class="text-red-600 text-sm bg-red-50 px-3 py-2 rounded">{{ directGRN.error }}</div>
-          </div>
-
-          <!-- Right: Items received -->
-          <div class="flex-1 min-w-0 flex flex-col">
-            <div class="flex items-center justify-between mb-2">
-              <h4 class="font-semibold text-gray-700">Items Received</h4>
-              <button @click="directGRN.items.push(blankDGItem())" type="button"
-                class="text-sm text-blue-600 hover:underline">+ Add Item</button>
-            </div>
-            <div class="overflow-auto flex-1">
-              <table class="min-w-full text-sm border rounded-lg overflow-hidden">
-                <thead class="bg-gray-50">
-                  <tr>
-                    <th class="px-3 py-2 text-left">Product</th>
-                    <th class="px-3 py-2 text-right w-20">Qty</th>
-                    <th class="px-3 py-2 text-right w-28">Unit Cost</th>
-                    <th class="px-3 py-2 text-right w-28">Selling Price</th>
-                    <th class="px-3 py-2 text-left w-28">Batch No.</th>
-                    <th class="px-3 py-2 text-left w-28">Expiry</th>
-                    <th class="w-8"></th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y">
-                  <tr v-for="(item, idx) in directGRN.items" :key="idx">
-                    <td class="px-3 py-2">
-                      <SearchableSelect v-model="item.product_id" :async-search="searchProducts"
-                        placeholder="Search name or part no…" @select="(opt) => prefillDG(item, opt)" />
-                    </td>
-                    <td class="px-3 py-2">
-                      <input v-model.number="item.ordered_quantity" type="number" min="1" class="form-input text-right" />
-                    </td>
-                    <td class="px-3 py-2">
-                      <input v-model.number="item.unit_cost" type="number" min="0" step="1" class="form-input text-right" />
-                    </td>
-                    <td class="px-3 py-2">
-                      <input v-model.number="item.selling_price" type="number" min="0" step="1" class="form-input text-right" />
-                    </td>
-                    <td class="px-3 py-2">
-                      <input v-model="item.batch_number" class="form-input" placeholder="Optional" />
-                    </td>
-                    <td class="px-3 py-2">
-                      <input v-model="item.expiry_date" type="date" class="form-input" />
-                    </td>
-                    <td class="px-3 py-2 text-center">
-                      <button v-if="directGRN.items.length > 1" @click="directGRN.items.splice(idx,1)"
-                        class="text-red-400 hover:text-red-600">✕</button>
-                    </td>
-                  </tr>
-                </tbody>
-                <tfoot class="bg-gray-50">
-                  <tr>
-                    <td colspan="2" class="px-3 py-2 text-right font-semibold text-gray-700">Total:</td>
-                    <td colspan="5" class="px-3 py-2 text-right font-bold text-blue-700">
-                      {{ numFmt(directGRN.items.reduce((s,i) => s + (i.unit_cost||0)*(i.ordered_quantity||0), 0)) }}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-
-        </div>
-        <div class="px-6 py-4 border-t flex justify-end gap-3">
-          <button @click="directGRN.open = false" class="px-4 py-2 rounded-lg border text-gray-600 hover:bg-gray-50">Cancel</button>
-          <button @click="submitDirectGRN" :disabled="directGRN.submitting" class="btn-primary">
-            {{ directGRN.submitting ? 'Saving…' : 'Post GRN' }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <DirectGRNModal
+      v-if="directGRN.open"
+      :suppliers="suppliers"
+      :auto-restore-hold="directGRN.autoRestoreHold"
+      @close="directGRN.open = false; scanHold()"
+      @saved="fetchGRNs(); directGRN.open = false; scanHold()"
+    />
 
     <!-- Barcode Print Modal (from GRN item) -->
     <BarcodePrintModal
@@ -539,6 +420,7 @@ import { ref, reactive, onMounted, watch } from 'vue'
 import axios from 'axios'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import BarcodePrintModal from '@/components/BarcodePrintModal.vue'
+import DirectGRNModal from '@/components/DirectGRNModal.vue'
 
 const activeTab    = ref('grn')
 const grns         = ref([])
@@ -563,27 +445,34 @@ const settleCredit = reactive({
   payment_method: 'cash', settled_date: '', notes: '',
   error: '', submitting: false,
 })
-const directGRN    = reactive({
-  open: false, supplier_id: '', supplier_ref: '',
-  grn_date: new Date().toISOString().slice(0, 10),
-  payment_method: 'cash', cheque_number: '', cheque_date: '', cheque_bank_name: '',
-  credit_due_date: '',
-  notes: '', items: [], error: '', submitting: false,
-})
+const directGRN = reactive({ open: false, autoRestoreHold: false })
 
-async function searchProducts(q) {
-  const { data } = await axios.get('/api/products', { params: { search: q, per_page: 30 } })
-  return (data.data ?? data).map(p => ({
-    ...p,
-    name: p.part_number || p.name,
-    sub: p.name,
-  }))
+// Hold detection
+const holdInfo = ref(null)
+
+function scanHold() {
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i)
+    if (!key?.startsWith('grn_hold')) continue
+    try {
+      const data = JSON.parse(localStorage.getItem(key) || 'null')
+      if (!data) continue
+      const supplierId = key.includes('supplier_') ? Number(key.split('supplier_')[1]) : null
+      const supplierName = supplierId
+        ? (suppliers.value.find(s => s.id === supplierId)?.name ?? '')
+        : ''
+      holdInfo.value = { key, supplierId, supplierName }
+      return
+    } catch {}
+  }
+  holdInfo.value = null
 }
 
-const blankDGItem = () => ({
-  product_id: '', ordered_quantity: 1, unit_cost: 0, selling_price: 0,
-  batch_number: '', expiry_date: '',
-})
+function openHeldGRN() {
+  if (!holdInfo.value) return
+  directGRN.autoRestoreHold = true
+  directGRN.open = true
+}
 
 function searchGRNs() { grnPage.value = 1; fetchGRNs() }
 
@@ -609,6 +498,7 @@ async function fetchPendingPOs() {
 async function fetchSupport() {
   const { data } = await axios.get('/api/suppliers', { params: { per_page: 500 } })
   suppliers.value = data.data ?? data
+  scanHold()
 }
 
 async function viewGRN(grn) {
@@ -657,58 +547,7 @@ async function submitReceive() {
   }
 }
 
-function openDirectGRN() {
-  Object.assign(directGRN, {
-    open: true, supplier_id: '', supplier_ref: '',
-    grn_date: new Date().toISOString().slice(0, 10),
-    payment_method: 'cash', cheque_number: '', cheque_date: '', cheque_bank_name: '',
-    credit_due_date: '',
-    notes: '', items: [blankDGItem()], error: '', submitting: false,
-  })
-}
-
-function prefillDG(item, opt) {
-  if (opt) {
-    item.unit_cost     = opt.purchase_price ?? 0
-    item.selling_price = opt.selling_price  ?? 0
-  }
-}
-
-async function submitDirectGRN() {
-  directGRN.error = ''
-  if (!directGRN.supplier_id) { directGRN.error = 'Please select a supplier.'; return }
-  if (directGRN.items.some(i => !i.product_id)) { directGRN.error = 'All items need a product.'; return }
-  directGRN.submitting = true
-  try {
-    await axios.post('/api/purchases', {
-      supplier_id:      directGRN.supplier_id,
-      supplier_ref:     directGRN.supplier_ref || null,
-      payment_method:   directGRN.payment_method,
-      cheque_number:    directGRN.cheque_number || null,
-      cheque_date:      directGRN.cheque_date || null,
-      cheque_bank_name: directGRN.cheque_bank_name || null,
-      credit_due_date:  directGRN.credit_due_date || null,
-      notes:            directGRN.notes || null,
-      status:           'received',
-      tax:              0,
-      items:            directGRN.items.map(i => ({
-        product_id:        i.product_id,
-        ordered_quantity:  i.ordered_quantity,
-        received_quantity: i.ordered_quantity,
-        unit_cost:         i.unit_cost,
-        selling_price:     i.selling_price || 0,
-        batch_number:      i.batch_number || null,
-        expiry_date:       i.expiry_date || null,
-      })),
-    })
-    directGRN.open = false
-    fetchGRNs()
-  } catch (e) {
-    directGRN.error = e.response?.data?.message ?? 'Failed to post GRN.'
-  } finally {
-    directGRN.submitting = false
-  }
-}
+function openDirectGRN() { directGRN.autoRestoreHold = false; directGRN.open = true }
 
 function openSettleCredit(grn) {
   Object.assign(settleCredit, {

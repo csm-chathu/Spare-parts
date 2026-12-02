@@ -53,13 +53,14 @@
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 
 const props = defineProps({
-  modelValue:  { default: '' },
-  options:     { type: Array, default: () => [] },
-  labelKey:    { type: String, default: 'name' },
-  valueKey:    { type: String, default: 'id' },
-  placeholder: { type: String, default: '— Select —' },
-  searchKeys:  { type: Array, default: () => [] },
-  asyncSearch: { type: Function, default: null },
+  modelValue:    { default: '' },
+  options:       { type: Array, default: () => [] },
+  labelKey:      { type: String, default: 'name' },
+  valueKey:      { type: String, default: 'id' },
+  placeholder:   { type: String, default: '— Select —' },
+  searchKeys:    { type: Array, default: () => [] },
+  asyncSearch:   { type: Function, default: null },
+  initialOption: { type: Object, default: null },
 })
 const emit = defineEmits(['update:modelValue', 'select'])
 
@@ -81,10 +82,14 @@ const dropdownStyle = computed(() => ({
 
 const selectedLabel = computed(() => {
   if (!props.modelValue && props.modelValue !== 0) return ''
-  // check async cache first, then static options
   const pool = props.asyncSearch ? asyncOptions.value : props.options
   const opt = pool.find(o => o[props.valueKey] == props.modelValue)
-  return opt ? opt[props.labelKey] : ''
+  if (opt) return opt[props.labelKey]
+  // fall back to initialOption when async cache is empty (e.g. restored from draft/hold)
+  if (props.initialOption && props.initialOption[props.valueKey] == props.modelValue) {
+    return props.initialOption[props.labelKey]
+  }
+  return ''
 })
 
 const filteredOptions = computed(() => {

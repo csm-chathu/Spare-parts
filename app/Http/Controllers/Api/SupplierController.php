@@ -15,7 +15,7 @@ class SupplierController extends Controller
                 $inner->whereRaw('MATCH(name) AGAINST(? IN BOOLEAN MODE)', ["$s*"])
                     ->orWhere('email', 'like', "$s%");
             }))
-            ->latest()
+            ->orderBy('name')
             ->paginate(request('per_page', 20));
         return response()->json($suppliers);
     }

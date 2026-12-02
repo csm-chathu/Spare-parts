@@ -7,6 +7,7 @@ use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\QueryException;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -59,7 +60,7 @@ class ProductController extends Controller
             'min_stock_level'  => 'required|integer|min:0',
             'rack_location'    => 'nullable|string|max:50',
             'is_active'        => 'boolean',
-            'barcode'          => 'nullable|string|max:100|unique:products,barcode',
+            'barcode'          => ['nullable', 'string', 'max:100', Rule::unique('products', 'barcode')->whereNull('deleted_at')],
             'image'            => 'nullable|image|max:2048',
             'image_url'        => 'nullable|url|max:1000',
             'image_public_id'  => 'nullable|string|max:255',
@@ -110,7 +111,7 @@ class ProductController extends Controller
             'min_stock_level'  => 'required|integer|min:0',
             'rack_location'    => 'nullable|string|max:50',
             'is_active'        => 'boolean',
-            'barcode'          => 'nullable|string|max:100|unique:products,barcode,' . $product->id,
+            'barcode'          => ['nullable', 'string', 'max:100', Rule::unique('products', 'barcode')->ignore($product->id)->whereNull('deleted_at')],
             'image'            => 'nullable|image|max:2048',
             'image_url'        => 'nullable|url|max:1000',
             'image_public_id'  => 'nullable|string|max:255',
@@ -144,7 +145,7 @@ class ProductController extends Controller
     {
         $this->authorizeBranch($product->branch_id);
         $data = $request->validate([
-            'barcode' => 'required|string|max:100|unique:products,barcode,' . $product->id,
+            'barcode' => ['required', 'string', 'max:100', Rule::unique('products', 'barcode')->ignore($product->id)->whereNull('deleted_at')],
         ]);
         $product->update(['barcode' => $data['barcode']]);
         return response()->json(['barcode' => $product->barcode]);

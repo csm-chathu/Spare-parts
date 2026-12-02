@@ -88,13 +88,7 @@
 
       <!-- Page -->
       <main class="flex-1 overflow-auto p-6">
-        <router-view v-slot="{ Component }">
-          <transition name="page" mode="out-in">
-            <keep-alive :max="10">
-              <component :is="Component" :key="$route.fullPath" />
-            </keep-alive>
-          </transition>
-        </router-view>
+        <router-view />
       </main>
     </div>
 
@@ -234,6 +228,8 @@ const pageTitles = {
 const pageTitle  = computed(() => pageTitles[route.name] ?? 'Siril Motors')
 const currentDate = computed(() => new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }))
 
+let cartPoll = null
+
 onMounted(async () => {
   try {
     const { data } = await axios.get('/api/shop-branding')
@@ -255,10 +251,10 @@ onMounted(async () => {
   // Floating cart
   readCartCount()
   window.addEventListener('storage', onStorage)
-  // poll every 2s to catch same-tab cart changes
-  const cartPoll = setInterval(readCartCount, 2000)
-  onUnmounted(() => { window.removeEventListener('storage', onStorage); clearInterval(cartPoll) })
+  cartPoll = setInterval(readCartCount, 2000)
 })
+
+onUnmounted(() => { window.removeEventListener('storage', onStorage); clearInterval(cartPoll) })
 
 async function doLogout() {
   await auth.logout()

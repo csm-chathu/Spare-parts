@@ -1,6 +1,6 @@
 <template>
   <teleport to="body">
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+  <div class="fixed inset-0 flex items-center justify-center bg-black/50 p-4" :class="zClass">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-6xl max-h-[95vh] flex flex-col">
 
       <!-- Header -->
@@ -41,7 +41,7 @@
 
             <!-- Part Classification accordion -->
             <div class="border border-gray-200 rounded-lg overflow-hidden">
-              <button type="button" @click="classOpen = !classOpen"
+              <button type="button" @click="toggleClass"
                 class="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 hover:bg-gray-100 transition-colors">
                 <div class="flex items-center gap-2">
                   <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Classification</p>
@@ -53,18 +53,21 @@
                 </svg>
               </button>
               <div v-if="classOpen" class="px-4 py-4 space-y-4 border-t border-gray-200">
-                <div>
-                  <label class="form-label">Part Category</label>
-                  <SearchableSelect v-model="form.part_category_id" :options="partCategories" placeholder="Search category…" />
-                </div>
-                <div>
-                  <label class="form-label">Part Brand</label>
-                  <SearchableSelect v-model="form.part_brand_id" :options="partBrands" placeholder="Search part brand…" />
-                </div>
-                <div>
-                  <label class="form-label">Quality Grade</label>
-                  <SearchableSelect v-model="form.quality_type_id" :options="qualityTypes" placeholder="Search quality grade…" />
-                </div>
+                <div v-if="_classLoading" class="text-xs text-gray-400 text-center py-2">Loading…</div>
+                <template v-else>
+                  <div>
+                    <label class="form-label">Part Category</label>
+                    <SearchableSelect v-model="form.part_category_id" :options="partCategories" placeholder="Search category…" />
+                  </div>
+                  <div>
+                    <label class="form-label">Part Brand</label>
+                    <SearchableSelect v-model="form.part_brand_id" :options="partBrands" placeholder="Search part brand…" />
+                  </div>
+                  <div>
+                    <label class="form-label">Quality Grade</label>
+                    <SearchableSelect v-model="form.quality_type_id" :options="qualityTypes" placeholder="Search quality grade…" />
+                  </div>
+                </template>
               </div>
             </div>
 
@@ -84,7 +87,7 @@
 
             <!-- Vehicle accordion -->
             <div class="border border-gray-200 rounded-lg overflow-hidden">
-              <button type="button" @click="vehicleOpen = !vehicleOpen"
+              <button type="button" @click="toggleVehicle"
                 class="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 hover:bg-gray-100 transition-colors">
                 <div class="flex items-center gap-2">
                   <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Vehicle</p>
@@ -96,18 +99,21 @@
                 </svg>
               </button>
               <div v-if="vehicleOpen" class="px-4 py-4 space-y-4 border-t border-gray-200">
-                <div>
-                  <label class="form-label">Vehicle Type</label>
-                  <SearchableSelect v-model="form.vehicle_type_id" :options="vehicleTypes" placeholder="Search vehicle type…" @update:modelValue="onVehicleTypeChange" />
-                </div>
-                <div>
-                  <label class="form-label">Brand</label>
-                  <SearchableSelect v-model="form.brand_id" :options="filteredBrands" placeholder="Search brand…" @update:modelValue="onBrandChange" />
-                </div>
-                <div>
-                  <label class="form-label">Vehicle Model</label>
-                  <SearchableSelect v-model="form.model_id" :options="filteredModels" placeholder="Search model…" />
-                </div>
+                <div v-if="_vehicleLoading" class="text-xs text-gray-400 text-center py-2">Loading…</div>
+                <template v-else>
+                  <div>
+                    <label class="form-label">Vehicle Type</label>
+                    <SearchableSelect v-model="form.vehicle_type_id" :options="vehicleTypes" placeholder="Search vehicle type…" @update:modelValue="onVehicleTypeChange" />
+                  </div>
+                  <div>
+                    <label class="form-label">Brand</label>
+                    <SearchableSelect v-model="form.brand_id" :options="filteredBrands" placeholder="Search brand…" @update:modelValue="onBrandChange" />
+                  </div>
+                  <div>
+                    <label class="form-label">Vehicle Model</label>
+                    <SearchableSelect v-model="form.model_id" :options="filteredModels" placeholder="Search model…" />
+                  </div>
+                </template>
               </div>
             </div>
 
@@ -163,6 +169,7 @@ import axios from 'axios'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 
 const props = defineProps({
+  zClass:            { type: String, default: 'z-50' },
   product:           Object,
   defaultSupplierId: { type: [Number, String], default: null },
   suppliers:         { type: Array, default: () => [] },
@@ -190,6 +197,61 @@ const vehicleOpen = ref(false)
 const classOpen   = ref(false)
 const error       = ref('')
 
+// Internal lazy-loaded data (used when parent passes empty arrays)
+const _vehicleTypes  = ref([])
+const _brands        = ref([])
+const _vehicleModels = ref([])
+const _partCategories = ref([])
+const _partBrands    = ref([])
+const _qualityTypes  = ref([])
+const _classLoading  = ref(false)
+const _vehicleLoading = ref(false)
+const _classLoaded   = ref(false)
+const _vehicleLoaded = ref(false)
+
+const vehicleTypes   = computed(() => props.vehicleTypes.length  ? props.vehicleTypes  : _vehicleTypes.value)
+const brands         = computed(() => props.brands.length        ? props.brands        : _brands.value)
+const vehicleModels  = computed(() => props.vehicleModels.length ? props.vehicleModels : _vehicleModels.value)
+const partCategories = computed(() => props.partCategories.length ? props.partCategories : _partCategories.value)
+const partBrands     = computed(() => props.partBrands.length    ? props.partBrands    : _partBrands.value)
+const qualityTypes   = computed(() => props.qualityTypes.length  ? props.qualityTypes  : _qualityTypes.value)
+
+async function toggleClass() {
+  classOpen.value = !classOpen.value
+  if (classOpen.value && !props.partCategories.length && !_classLoaded.value && !_classLoading.value) {
+    _classLoading.value = true
+    try {
+      const [pc, pb, qt] = await Promise.all([
+        axios.get('/api/part-categories'),
+        axios.get('/api/part-brands'),
+        axios.get('/api/quality-types'),
+      ])
+      _partCategories.value = pc.data.data ?? pc.data
+      _partBrands.value     = pb.data.data ?? pb.data
+      _qualityTypes.value   = qt.data.data ?? qt.data
+      _classLoaded.value    = true
+    } finally { _classLoading.value = false }
+  }
+}
+
+async function toggleVehicle() {
+  vehicleOpen.value = !vehicleOpen.value
+  if (vehicleOpen.value && !props.vehicleTypes.length && !_vehicleLoaded.value && !_vehicleLoading.value) {
+    _vehicleLoading.value = true
+    try {
+      const [vt, br, vm] = await Promise.all([
+        axios.get('/api/vehicle-types'),
+        axios.get('/api/brands'),
+        axios.get('/api/vehicle-models'),
+      ])
+      _vehicleTypes.value  = vt.data.data ?? vt.data
+      _brands.value        = br.data.data ?? br.data
+      _vehicleModels.value = vm.data.data ?? vm.data
+      _vehicleLoaded.value = true
+    } finally { _vehicleLoading.value = false }
+  }
+}
+
 const lockedSupplierName = computed(() => {
   if (!props.defaultSupplierId) return ''
   const s = props.suppliers.find(x => x.id == props.defaultSupplierId)
@@ -197,14 +259,14 @@ const lockedSupplierName = computed(() => {
 })
 
 const filteredBrands = computed(() => {
-  if (!form.vehicle_type_id) return props.brands
-  return props.brands.filter(b =>
+  if (!form.vehicle_type_id) return brands.value
+  return brands.value.filter(b =>
     b.models?.some(m => m.vehicle_type_id == form.vehicle_type_id)
   )
 })
 
 const filteredModels = computed(() => {
-  return props.vehicleModels.filter(m => {
+  return vehicleModels.value.filter(m => {
     if (form.brand_id && m.brand_id != form.brand_id) return false
     if (form.vehicle_type_id && m.vehicle_type_id != form.vehicle_type_id) return false
     return true
@@ -224,10 +286,10 @@ onMounted(() => {
   if (props.product) {
     Object.assign(form, props.product)
     if (props.product.vehicle_type_id || props.product.brand_id || props.product.model_id) {
-      vehicleOpen.value = true
+      toggleVehicle()
     }
     if (props.product.part_category_id || props.product.part_brand_id || props.product.quality_type_id) {
-      classOpen.value = true
+      toggleClass()
     }
   } else if (props.defaultSupplierId) {
     form.supplier_id = props.defaultSupplierId

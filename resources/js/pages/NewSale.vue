@@ -226,13 +226,14 @@
               <div class="px-4 py-3 border-b border-gray-200">
                 <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Payment Method</p>
                 <div class="flex gap-1.5">
-                  <button v-for="m in [{v:'cash',label:'Cash',cls:'green'},{v:'card',label:'Card',cls:'blue'},{v:'cheque',label:'Cheque',cls:'orange'}]" :key="m.v"
+                  <button v-for="m in [{v:'cash',label:'Cash',cls:'green'},{v:'card',label:'Card',cls:'blue'},{v:'cheque',label:'Cheque',cls:'orange'},{v:'credit',label:'Credit',cls:'purple'}]" :key="m.v"
                     @click="qsForm.payment_method=m.v;qsOnStatusChange()" type="button"
                     class="flex-1 py-2 rounded-lg text-xs font-bold transition-all border"
                     :class="qsForm.payment_method===m.v
-                      ? m.v==='cash'  ?'bg-green-600 text-white border-green-600 shadow'
-                      : m.v==='card'  ?'bg-blue-600 text-white border-blue-600 shadow'
-                                      :'bg-orange-500 text-white border-orange-500 shadow'
+                      ? m.v==='cash'   ?'bg-green-600 text-white border-green-600 shadow'
+                      : m.v==='card'   ?'bg-blue-600 text-white border-blue-600 shadow'
+                      : m.v==='credit' ?'bg-purple-600 text-white border-purple-600 shadow'
+                                       :'bg-orange-500 text-white border-orange-500 shadow'
                       : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400'">
                     {{ m.label }}
                   </button>
@@ -623,25 +624,32 @@
             <!-- Payment method buttons -->
             <div class="flex items-center gap-2 px-3 py-2 border-r border-gray-200 shrink-0">
               <button @click="form.payment_method = 'cash'; onPaymentStatusChange()"
-                class="flex flex-col items-center justify-center w-16 py-2 rounded-lg text-white font-bold text-xs transition-all shadow"
-                :class="form.payment_method === 'cash' ? 'bg-green-600 ring-2 ring-green-400' : 'bg-green-500 hover:bg-green-600'">
+                class="flex flex-col items-center justify-center w-16 py-2 rounded-lg text-white font-bold text-xs transition-all shadow relative"
+                :class="form.payment_method === 'cash' ? 'bg-green-600 ring-2 ring-white ring-offset-2 ring-offset-green-600 scale-110' : 'bg-green-500 hover:bg-green-600 opacity-60 hover:opacity-100'">
                 <BanknotesIcon class="w-5 h-5 mb-0.5" />
                 Cash
                 <span class="text-[9px] font-normal opacity-75">F2</span>
               </button>
               <button @click="form.payment_method = 'card'; onPaymentStatusChange()"
-                class="flex flex-col items-center justify-center w-16 py-2 rounded-lg text-white font-bold text-xs transition-all shadow"
-                :class="form.payment_method === 'card' ? 'bg-blue-700 ring-2 ring-blue-400' : 'bg-blue-600 hover:bg-blue-700'">
+                class="flex flex-col items-center justify-center w-16 py-2 rounded-lg text-white font-bold text-xs transition-all shadow relative"
+                :class="form.payment_method === 'card' ? 'bg-blue-700 ring-2 ring-white ring-offset-2 ring-offset-blue-700 scale-110' : 'bg-blue-600 hover:bg-blue-700 opacity-60 hover:opacity-100'">
                 <CreditCardIcon class="w-5 h-5 mb-0.5" />
                 Card
                 <span class="text-[9px] font-normal opacity-75">F3</span>
               </button>
               <button @click="form.payment_method = 'cheque'; onPaymentStatusChange()"
-                class="flex flex-col items-center justify-center w-16 py-2 rounded-lg text-white font-bold text-xs transition-all shadow"
-                :class="form.payment_method === 'cheque' ? 'bg-orange-600 ring-2 ring-orange-400' : 'bg-orange-500 hover:bg-orange-600'">
+                class="flex flex-col items-center justify-center w-16 py-2 rounded-lg text-white font-bold text-xs transition-all shadow relative"
+                :class="form.payment_method === 'cheque' ? 'bg-orange-600 ring-2 ring-white ring-offset-2 ring-offset-orange-600 scale-110' : 'bg-orange-500 hover:bg-orange-600 opacity-60 hover:opacity-100'">
                 <DocumentTextIcon class="w-5 h-5 mb-0.5" />
                 Cheque
                 <span class="text-[9px] font-normal opacity-75">F4</span>
+              </button>
+              <button @click="form.payment_method = 'credit'; onPaymentStatusChange()"
+                class="flex flex-col items-center justify-center w-16 py-2 rounded-lg text-white font-bold text-xs transition-all shadow relative"
+                :class="form.payment_method === 'credit' ? 'bg-purple-700 ring-2 ring-white ring-offset-2 ring-offset-purple-700 scale-110' : 'bg-purple-600 hover:bg-purple-700 opacity-60 hover:opacity-100'">
+                <ClockIcon class="w-5 h-5 mb-0.5" />
+                Credit
+                <span class="text-[9px] font-normal opacity-75">F5</span>
               </button>
             </div>
 
@@ -802,6 +810,7 @@
 </template>
 
 <script setup>
+defineOptions({ name: 'NewSale' })
 import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
@@ -811,11 +820,12 @@ import {
   ShoppingCartIcon, UserIcon, UserPlusIcon,
   CheckCircleIcon, ArrowPathIcon, MagnifyingGlassIcon,
   ExclamationTriangleIcon, DocumentTextIcon, QrCodeIcon,
-  BanknotesIcon, CreditCardIcon, BuildingLibraryIcon,
+  BanknotesIcon, CreditCardIcon, BuildingLibraryIcon, ClockIcon,
   BuildingStorefrontIcon, ChevronLeftIcon, CheckIcon,
 } from '@heroicons/vue/24/outline'
 
 const router        = useRouter()
+
 const customers     = ref([])
 const customerOptions = computed(() =>
   customers.value.map(c => ({ id: c.id, name: c.name, sub: c.phone || '' }))
@@ -1445,6 +1455,7 @@ function onKeyShortcut(e) {
   if (e.key === 'F2')        { e.preventDefault(); form.payment_method = 'cash';   onPaymentStatusChange() }
   if (e.key === 'F3')        { e.preventDefault(); form.payment_method = 'card';   onPaymentStatusChange() }
   if (e.key === 'F4')        { e.preventDefault(); form.payment_method = 'cheque'; onPaymentStatusChange() }
+  if (e.key === 'F5')        { e.preventDefault(); form.payment_method = 'credit'; onPaymentStatusChange() }
   if (e.key === 'Backspace') { e.preventDefault(); if (form.items.length) removeItem(form.items.length - 1) }
   if (e.key === 'F10')       { e.preventDefault(); if (!saving.value && form.items.length) submit(false) }
   if (e.key === 'F11')       { e.preventDefault(); if (!saving.value && form.items.length) submit(true)  }

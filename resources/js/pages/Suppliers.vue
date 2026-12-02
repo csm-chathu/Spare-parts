@@ -2,9 +2,17 @@
   <div class="space-y-4">
     <div class="flex items-center justify-between">
       <input v-model="search" type="search" placeholder="Search suppliers…" class="form-input w-64" @input="debouncedFetch" />
-      <button @click="openCreate" class="btn-primary flex items-center gap-2">
-        <PlusIcon class="w-4 h-4" /> Add Supplier
-      </button>
+      <div class="flex items-center gap-3">
+        <button v-if="holdInfo" @click="openHeldGRN" type="button"
+          class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9V5a1 1 0 00-1-1H6a1 1 0 00-1 1v14a1 1 0 001 1h3a1 1 0 001-1v-4m4-10v14m0 0h3a1 1 0 001-1V5a1 1 0 00-1-1h-3a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg>
+          Held GRN
+          <span v-if="holdInfo.supplierName" class="font-normal text-amber-600 text-xs">({{ holdInfo.supplierName }})</span>
+        </button>
+        <button @click="openCreate" class="btn-primary flex items-center gap-2">
+          <PlusIcon class="w-4 h-4" /> Add Supplier
+        </button>
+      </div>
     </div>
 
     <div class="card p-0 overflow-hidden">
@@ -237,131 +245,14 @@
     </div>
 
     <!-- Direct GRN Modal -->
-    <div v-if="grn.open" class="fixed inset-0 z-[60] flex items-start justify-center bg-black/40 overflow-y-auto py-8">
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-7xl mx-4">
-        <div class="flex items-center justify-between px-6 py-4 border-b">
-          <div>
-            <h3 class="text-lg font-semibold">New Direct GRN</h3>
-            <p class="text-sm text-gray-500">{{ grn.supplierName }}</p>
-          </div>
-          <button @click="grn.open = false" class="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
-        </div>
-        <div class="p-6 flex gap-6">
-          <!-- Left: details -->
-          <div class="w-72 flex-shrink-0 space-y-4">
-            <div>
-              <label class="form-label">Supplier Invoice / Ref No.</label>
-              <input v-model="grn.supplier_ref" class="form-input" placeholder="e.g. INV-2024-001" />
-            </div>
-            <div>
-              <label class="form-label">GRN Date</label>
-              <input v-model="grn.grn_date" type="date" class="form-input" />
-            </div>
-            <div>
-              <label class="form-label">Payment Method</label>
-              <select v-model="grn.payment_method" class="form-input">
-                <option value="cash">Cash</option>
-                <option value="bank_transfer">Bank Transfer</option>
-                <option value="cheque">Cheque</option>
-                <option value="credit">Credit (Pay Later)</option>
-              </select>
-            </div>
-            <template v-if="grn.payment_method === 'cheque'">
-              <div>
-                <label class="form-label">Cheque Number *</label>
-                <input v-model="grn.cheque_number" class="form-input" />
-              </div>
-              <div>
-                <label class="form-label">Cheque Date *</label>
-                <input v-model="grn.cheque_date" type="date" class="form-input" />
-              </div>
-              <div>
-                <label class="form-label">Bank Name *</label>
-                <input v-model="grn.cheque_bank_name" class="form-input" />
-              </div>
-            </template>
-            <template v-if="grn.payment_method === 'credit'">
-              <div>
-                <label class="form-label">Payment Due Date *</label>
-                <input v-model="grn.credit_due_date" type="date" class="form-input" />
-              </div>
-            </template>
-            <div>
-              <label class="form-label">Notes</label>
-              <textarea v-model="grn.notes" class="form-input" rows="3" />
-            </div>
-            <div v-if="grn.error" class="text-red-600 text-sm bg-red-50 px-3 py-2 rounded">{{ grn.error }}</div>
-          </div>
-
-          <!-- Right: items -->
-          <div class="flex-1 min-w-0 flex flex-col">
-            <div class="flex items-center justify-between mb-2">
-              <h4 class="font-semibold text-gray-700">Items Received</h4>
-              <button @click="grn.items.push(blankGrnItem())" type="button"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-blue-600 text-white hover:bg-blue-700">
-                + Add Item
-              </button>
-            </div>
-            <div class="overflow-auto flex-1">
-              <table class="min-w-full text-sm border rounded-lg overflow-hidden">
-                <thead class="bg-gray-50">
-                  <tr>
-                    <th class="px-3 py-2 text-left">Product</th>
-                    <th class="px-3 py-2 text-right w-20">Qty</th>
-                    <th class="px-3 py-2 text-right w-28">Unit Cost</th>
-                    <th class="px-3 py-2 text-right w-28">Selling Price</th>
-                    <th class="px-3 py-2 text-left w-28">Batch No.</th>
-                    <th class="px-3 py-2 text-left w-28">Expiry</th>
-                    <th class="w-8"></th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y">
-                  <tr v-for="(item, idx) in grn.items" :key="idx">
-                    <td class="px-3 py-2">
-                      <SearchableSelect v-model="item.product_id" :async-search="grnSearchProducts"
-                        placeholder="Search name or part no…" @select="(opt) => grnPrefill(item, opt)" />
-                    </td>
-                    <td class="px-3 py-2">
-                      <input v-model.number="item.ordered_quantity" type="number" min="1" class="form-input text-right" />
-                    </td>
-                    <td class="px-3 py-2">
-                      <input v-model.number="item.unit_cost" type="number" min="0" step="1" class="form-input text-right" />
-                    </td>
-                    <td class="px-3 py-2">
-                      <input v-model.number="item.selling_price" type="number" min="0" step="1" class="form-input text-right" />
-                    </td>
-                    <td class="px-3 py-2">
-                      <input v-model="item.batch_number" class="form-input" placeholder="Optional" />
-                    </td>
-                    <td class="px-3 py-2">
-                      <input v-model="item.expiry_date" type="date" class="form-input" />
-                    </td>
-                    <td class="px-3 py-2 text-center">
-                      <button v-if="grn.items.length > 1" @click="grn.items.splice(idx, 1)"
-                        class="text-red-400 hover:text-red-600">✕</button>
-                    </td>
-                  </tr>
-                </tbody>
-                <tfoot class="bg-gray-900">
-                  <tr>
-                    <td colspan="2" class="px-3 py-3 text-right font-semibold text-gray-300 text-sm">Total:</td>
-                    <td colspan="5" class="px-3 py-3 text-right font-bold text-white text-lg">
-                      {{ grn.items.reduce((s, i) => s + (i.unit_cost || 0) * (i.ordered_quantity || 0), 0).toLocaleString('en-LK', { minimumFractionDigits: 2 }) }}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-        </div>
-        <div class="px-6 py-4 border-t flex justify-end gap-3">
-          <button @click="grn.open = false" class="px-4 py-2 rounded-lg border text-gray-600 hover:bg-gray-50">Cancel</button>
-          <button @click="submitGRN" :disabled="grn.submitting" class="btn-primary">
-            {{ grn.submitting ? 'Saving…' : 'Post GRN' }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <DirectGRNModal
+      v-if="grn.open"
+      :locked-supplier-id="grn.supplierId"
+      :locked-supplier-name="grn.supplierName"
+      :auto-restore-hold="grn.autoRestoreHold"
+      @close="grn.open = false; scanHold()"
+      @saved="fetchSuppliers; grn.open = false; scanHold()"
+    />
   </div>
 </template>
 
@@ -371,6 +262,7 @@ import axios from 'axios'
 import { PlusIcon, PencilSquareIcon, TrashIcon, EyeIcon, XMarkIcon, ShoppingCartIcon, CheckIcon, ClipboardDocumentListIcon } from '@heroicons/vue/24/outline'
 import ProductModal from '@/components/ProductModal.vue'
 import SearchableSelect from '@/components/SearchableSelect.vue'
+import DirectGRNModal from '@/components/DirectGRNModal.vue'
 
 const suppliers     = ref({ data: [], last_page: 1, current_page: 1, total: 0 })
 const search        = ref('')
@@ -404,65 +296,42 @@ const refData          = reactive({
 })
 
 // GRN modal state
-const blankGrnItem = () => ({ product_id: '', ordered_quantity: 1, unit_cost: 0, selling_price: 0, batch_number: '', expiry_date: '' })
-const grn = reactive({
-  open: false, supplierId: null, supplierName: '',
-  supplier_ref: '', grn_date: new Date().toISOString().slice(0, 10),
-  payment_method: 'cash', cheque_number: '', cheque_date: '', cheque_bank_name: '',
-  credit_due_date: '', notes: '', items: [], error: '', submitting: false,
-})
+const grn = reactive({ open: false, supplierId: null, supplierName: '', autoRestoreHold: false })
 
 function openGRN(s) {
-  Object.assign(grn, {
-    open: true, supplierId: s.id, supplierName: s.name,
-    supplier_ref: '', grn_date: new Date().toISOString().slice(0, 10),
-    payment_method: 'cash', cheque_number: '', cheque_date: '', cheque_bank_name: '',
-    credit_due_date: '', notes: '', items: [blankGrnItem()], error: '', submitting: false,
-  })
+  grn.supplierId      = s.id
+  grn.supplierName    = s.name
+  grn.autoRestoreHold = false
+  grn.open            = true
 }
 
-async function grnSearchProducts(q) {
-  const { data } = await axios.get('/api/products', { params: { search: q, per_page: 30 } })
-  return (data.data ?? data).map(p => ({ ...p, name: p.part_number || p.name, sub: p.name }))
-}
+// Hold detection
+const holdInfo = ref(null)
 
-function grnPrefill(item, opt) {
-  if (opt) { item.unit_cost = opt.purchase_price ?? 0; item.selling_price = opt.selling_price ?? 0 }
-}
-
-async function submitGRN() {
-  grn.error = ''
-  if (grn.items.some(i => !i.product_id)) { grn.error = 'All items need a product.'; return }
-  grn.submitting = true
-  try {
-    await axios.post('/api/purchases', {
-      supplier_id:      grn.supplierId,
-      supplier_ref:     grn.supplier_ref || null,
-      payment_method:   grn.payment_method,
-      cheque_number:    grn.cheque_number || null,
-      cheque_date:      grn.cheque_date || null,
-      cheque_bank_name: grn.cheque_bank_name || null,
-      credit_due_date:  grn.credit_due_date || null,
-      notes:            grn.notes || null,
-      status:           'received',
-      tax:              0,
-      items:            grn.items.map(i => ({
-        product_id:        i.product_id,
-        ordered_quantity:  i.ordered_quantity,
-        received_quantity: i.ordered_quantity,
-        unit_cost:         i.unit_cost,
-        selling_price:     i.selling_price || 0,
-        batch_number:      i.batch_number || null,
-        expiry_date:       i.expiry_date || null,
-      })),
-    })
-    grn.open = false
-    fetchSuppliers()
-  } catch (e) {
-    grn.error = e.response?.data?.message ?? 'Failed to post GRN.'
-  } finally {
-    grn.submitting = false
+function scanHold() {
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i)
+    if (!key?.startsWith('grn_hold')) continue
+    try {
+      const data = JSON.parse(localStorage.getItem(key) || 'null')
+      if (!data) continue
+      const supplierId = key.includes('supplier_') ? Number(key.split('supplier_')[1]) : null
+      const supplierName = supplierId
+        ? (suppliers.value.data?.find(s => s.id === supplierId)?.name ?? '')
+        : ''
+      holdInfo.value = { key, supplierId, supplierName }
+      return
+    } catch {}
   }
+  holdInfo.value = null
+}
+
+function openHeldGRN() {
+  if (!holdInfo.value) return
+  grn.supplierId      = holdInfo.value.supplierId
+  grn.supplierName    = holdInfo.value.supplierName
+  grn.autoRestoreHold = true
+  grn.open            = true
 }
 
 let debounceTimer        = null
@@ -472,8 +341,9 @@ function debouncedFetch() { clearTimeout(debounceTimer); debounceTimer = setTime
 function debouncedProductFetch() { clearTimeout(productDebounceTimer); productDebounceTimer = setTimeout(() => { productPage.value=1; fetchProducts() }, 400) }
 
 async function fetchSuppliers() {
-  const { data } = await axios.get('/api/suppliers', { params: { page: page.value, search: search.value } })
+  const { data } = await axios.get('/api/suppliers', { params: { page: page.value, search: search.value, sort: 'name', direction: 'asc' } })
   suppliers.value = data
+  scanHold()
 }
 
 function openCreate() { editing.value=null; Object.assign(form,{name:'',company:'',email:'',phone:'',address:'',city:'',country:'',is_active:true,notes:''}); showModal.value=true }

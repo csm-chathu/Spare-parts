@@ -127,7 +127,7 @@
                   <button @click="openEdit(p)" title="Edit" class="inline-flex items-center justify-center p-1.5 rounded-md bg-blue-100 text-blue-700 hover:bg-blue-200">
                     <PencilSquareIcon class="w-4 h-4" />
                   </button>
-                  <button @click="deleteProduct(p)" title="Delete" class="inline-flex items-center justify-center p-1.5 rounded-md bg-red-100 text-red-700 hover:bg-red-200">
+                  <button @click="confirmDelete(p)" title="Delete" class="inline-flex items-center justify-center p-1.5 rounded-md bg-red-100 text-red-700 hover:bg-red-200">
                     <TrashIcon class="w-4 h-4" />
                   </button>
                 </div>
@@ -170,6 +170,16 @@
       @close="previewProduct = null"
     />
 
+    <!-- Delete Confirm Modal -->
+    <ConfirmModal
+      v-if="deleteTarget"
+      :title="`Delete &quot;${deleteTarget.name}&quot;?`"
+      message="This will permanently remove the product and cannot be undone."
+      :loading="deleting"
+      @confirm="doDelete"
+      @cancel="deleteTarget = null"
+    />
+
     <!-- Modal -->
     <ProductModal
       v-if="showModal"
@@ -194,6 +204,7 @@ import { PencilSquareIcon, PlusIcon, PrinterIcon, TrashIcon } from '@heroicons/v
 import ProductModal from '@/components/ProductModal.vue'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import BarcodePrintModal from '@/components/BarcodePrintModal.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
 
 const STORAGE_KEY = 'products_filters'
 const COLS_KEY    = 'products_columns'
@@ -358,10 +369,25 @@ async function previewBarcode(product) {
   }
 }
 
-async function deleteProduct(p) {
-  if (!confirm(`Delete "${p.name}"?`)) return
-  await axios.delete(`/api/products/${p.id}`)
-  fetchProducts()
+const deleteTarget = ref(null)
+const deleting     = ref(false)
+
+function confirmDelete(p) {
+  deleteTarget.value = p
+}
+
+async function doDelete() {
+  if (!deleteTarget.value) return
+  deleting.value = true
+  try {
+    await axios.delete(`/api/products/${deleteTarget.value.id}`)
+    deleteTarget.value = null
+    fetchProducts()
+  } catch {
+    alert('Could not delete product.')
+  } finally {
+    deleting.value = false
+  }
 }
 
 async function onSaved() {
