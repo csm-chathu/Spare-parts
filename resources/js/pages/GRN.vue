@@ -606,7 +606,6 @@ const grnPrintItem = ref(null) // product object passed to BarcodePrintModal
 
 function openGrnBarcode(item) {
   if (!item.product?.sku && !item.product?.barcode) return
-  // Merge item selling_price into the product object so the modal shows the GRN price
   grnPrintItem.value = { ...item.product, selling_price: item.selling_price ?? item.product?.selling_price }
 }
 // ─────────────────────────────────────────────────────────────────

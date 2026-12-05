@@ -46,7 +46,11 @@ class VehicleModelController extends Controller
 
     public function destroy(VehicleModel $model)
     {
-        $model->delete();
-        return response()->json(['message' => 'Deleted']);
+        try {
+            $model->delete();
+            return response()->json(['message' => 'Deleted']);
+        } catch (\Illuminate\Database\QueryException $e) {
+            return response()->json(['message' => 'Cannot delete — this model is linked to existing products.'], 422);
+        }
     }
 }

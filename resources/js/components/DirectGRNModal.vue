@@ -104,9 +104,9 @@
               <table class="min-w-full text-sm border rounded-lg overflow-hidden">
                 <thead class="bg-gray-50">
                   <tr>
-                    <th class="px-3 py-2 text-left">Product</th>
+                    <th class="px-3 py-2 text-left w-52">Product</th>
                     <th class="px-3 py-2 text-left w-24">Batch No.</th>
-                    <th class="px-3 py-2 text-right w-20">Qty</th>
+                    <th class="px-3 py-2 text-right w-28">Qty</th>
                     <th class="px-3 py-2 text-right w-32">Selling Price</th>
                     <th class="px-3 py-2 text-right w-24">
                       Disc %

@@ -158,7 +158,7 @@ function pageHtml(body, count = 1) {
     .row{display:flex;gap:0;width:${pageW};height:${lh};page-break-after:always;break-after:page;}
     .label{width:${lw};height:${lh};padding:0;display:flex;flex-direction:row;overflow:visible;box-sizing:border-box;}
     ${twoUp ? '' : '.label{page-break-after:always;break-after:page;}'}
-    .label-main{flex:1;min-width:0;padding:1.5mm 1mm 1mm 1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;}
+    .label-main{flex:1;min-width:0;padding:1.5mm 1mm 1mm 1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;transform:scale(0.95);transform-origin:center center;}
     .shop-name{display:flex;flex-direction:row;align-items:center;justify-content:center;flex-shrink:0;gap:0;padding:0 0.5mm;overflow:visible;}
     .shop-line{writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);font-size:5pt;font-weight:700;letter-spacing:-0.2px;text-align:center;white-space:nowrap;overflow:visible;color:#222;line-height:1;}
     .name{font-size:${size.nameSize};font-weight:700;width:100%;text-align:center;line-height:1.2;flex-shrink:0;white-space:nowrap;overflow:hidden;}
