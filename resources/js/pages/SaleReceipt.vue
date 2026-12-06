@@ -131,27 +131,33 @@
           <div v-if="sale.sale_type === 'booking'" style="text-align:center; font-weight:bold; font-size:12px; background:#111; color:#fff; padding:2px 0; margin-bottom:4px; letter-spacing:1px;">&#9733; BOOKING ADVANCE &#9733;</div>
 
           <!-- INVOICE META + CUSTOMER two-column -->
-          <table style="width:100%; font-size:11px; border-collapse:collapse; border-top:1px dashed #555; border-bottom:1px dashed #555; margin-bottom:6px;">
-            <tr>
-              <td style="padding:3px 5px; vertical-align:top; border-right:1px dashed #555; width:50%;">
-                <table style="border-collapse:collapse; font-size:inherit;">
-                  <tr><td style="white-space:nowrap; padding-right:2px;">Date</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ fmtDate(sale.sold_at) }}</td></tr>
-                  <tr><td style="white-space:nowrap; padding-right:2px;">Time</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ formatTime(sale.sold_at) }}</td></tr>
-                  <tr v-if="sale.sale_type === 'booking' && sale.booking_expires_at"><td style="white-space:nowrap; color:#b91c1c; font-weight:bold;">Expires</td><td style="padding:0 3px; color:#b91c1c;">:</td><td style="color:#b91c1c; font-weight:bold;">{{ fmtDate(sale.booking_expires_at) }}</td></tr>
-                </table>
-              </td>
-              <td style="padding:3px 5px; vertical-align:top;">
-                <table style="border-collapse:collapse; font-size:inherit;">
-                  <tr><td style="font-weight:bold; white-space:nowrap; padding-right:2px;">Customer</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ sale.customer?.name ?? 'Walk-in' }}</td></tr>
-                  <tr><td style="white-space:nowrap; padding-right:2px;">Phone</td><td style="padding:0 3px;">:</td><td><span v-for="(p, i) in (sale.customer?.phone ?? '—').split(',')" :key="i" style="display:block;">{{ p.trim() }}</span></td></tr>
-                  <tr v-if="sale.customer?.vehicle_number"><td style="white-space:nowrap; padding-right:2px;">Vehicle</td><td style="padding:0 3px;">:</td><td>{{ sale.customer.vehicle_number }}</td></tr>
-                </table>
-              </td>
-            </tr>
+          <table style="width:100%; font-size:inherit; border-collapse:collapse; border-top:1px dashed #555; border-bottom:1px dashed #555; margin-bottom:6px;">
+            <tbody>
+              <tr>
+                <td style="padding:3px 5px; vertical-align:top; border-right:1px dashed #555; width:50%;">
+                  <table style="border-collapse:collapse; font-size:inherit;">
+                    <tbody>
+                      <tr><td style="white-space:nowrap; padding-right:2px;">Date</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ fmtDate(sale.sold_at) }}</td></tr>
+                      <tr><td style="white-space:nowrap; padding-right:2px;">Time</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ formatTime(sale.sold_at) }}</td></tr>
+                      <tr v-if="sale.sale_type === 'booking' && sale.booking_expires_at"><td style="white-space:nowrap; color:#b91c1c; font-weight:bold;">Expires</td><td style="padding:0 3px; color:#b91c1c;">:</td><td style="color:#b91c1c; font-weight:bold;">{{ fmtDate(sale.booking_expires_at) }}</td></tr>
+                    </tbody>
+                  </table>
+                </td>
+                <td style="padding:3px 5px; vertical-align:top;">
+                  <table style="border-collapse:collapse; font-size:inherit;">
+                    <tbody>
+                      <tr><td style="font-weight:bold; white-space:nowrap; padding-right:2px;">Customer</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ sale.customer?.name ?? 'Walk-in' }}</td></tr>
+                      <tr><td style="white-space:nowrap; padding-right:2px;">Phone</td><td style="padding:0 3px;">:</td><td><span v-for="(p, i) in (sale.customer?.phone ?? '—').split(',')" :key="i" style="display:block;">{{ p.trim() }}</span></td></tr>
+                      <tr v-if="sale.customer?.vehicle_number"><td style="white-space:nowrap; padding-right:2px;">Vehicle</td><td style="padding:0 3px;">:</td><td>{{ sale.customer.vehicle_number }}</td></tr>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </tbody>
           </table>
 
           <!-- ITEMS -->
-          <table style="width:100%; font-size:11px; border-collapse:collapse; margin-bottom:4px; border:1px solid #333; border-top:none; border-bottom:1px dotted #333;">
+          <table style="width:100%; font-size:inherit; border-collapse:collapse; margin-bottom:4px; border:1px solid #333; border-top:none; border-bottom:1px dotted #333;">
             <thead>
               <tr style="border-bottom:1px solid #333;">
                 <th style="text-align:center; padding:3px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
@@ -176,7 +182,7 @@
           </table>
 
           <!-- TOTALS -->
-          <div style="font-size:11px; padding-top:4px;">
+          <div style="font-size:inherit; padding-top:4px;">
             <div style="display:flex; justify-content:flex-end; gap:4px; margin-bottom:2px; font-weight:bold;">
               <span>Subtotal</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkr(sale.subtotal) }}</span>
             </div>
@@ -190,30 +196,32 @@
               <span>Maintenance</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkr(sale.maintenance_amount) }}</span>
             </div>
             <div style="display:flex; justify-content:flex-end; margin-top:2px;">
-              <span class="net-total-box" style="display:inline-flex; gap:4px; padding:3px 8px; background:#111; color:#fff; font-weight:900; font-size:13px;">
+              <span class="net-total-box" style="display:inline-flex; gap:4px; padding:3px 8px; background:#111; color:#fff; font-weight:900; font-size:15px;">
                 <span>Net Total</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkr(sale.total) }}</span>
               </span>
             </div>
           </div>
 
-          <div style="font-size:11px; margin-top:4px; border-top:1px solid #333; border-bottom:1px dotted #333; padding:3px 5px;">
+          <div style="font-size:inherit; margin-top:4px; border-top:1px solid #333; border-bottom:1px dotted #333; padding:3px 5px;">
             <table style="border-collapse:collapse; font-size:inherit; width:100%;">
-              <tr>
-                <td style="white-space:nowrap; padding-right:2px; font-weight:bold;">Payment Method</td>
-                <td style="padding:0 3px; font-weight:bold;">:</td>
-                <td style="font-weight:bold; text-transform:capitalize;">{{ sale.payment_method?.replace('_',' ') }}</td>
-              </tr>
-              <tr>
-                <td style="white-space:nowrap; padding-right:2px;">Received</td>
-                <td style="padding:0 3px;">:</td>
-                <td>Rs. {{ lkr(sale.amount_paid) }}</td>
-              </tr>
-              <tr>
-                <td style="white-space:nowrap; padding-right:2px;">Balance</td>
-                <td style="padding:0 3px;">:</td>
-                <td v-if="Number(sale.amount_paid) >= Number(sale.total)">Rs. {{ lkr(Number(sale.amount_paid) - Number(sale.total)) }}</td>
-                <td v-else style="font-weight:bold; color:#b91c1c;">Rs. {{ lkr(Number(sale.total) - Number(sale.amount_paid)) }} Due</td>
-              </tr>
+              <tbody>
+                <tr>
+                  <td style="white-space:nowrap; padding-right:2px; font-weight:bold;">Payment Method</td>
+                  <td style="padding:0 3px; font-weight:bold;">:</td>
+                  <td style="font-weight:bold; text-transform:capitalize;">{{ sale.payment_method?.replace('_',' ') }}</td>
+                </tr>
+                <tr>
+                  <td style="white-space:nowrap; padding-right:2px;">Received</td>
+                  <td style="padding:0 3px;">:</td>
+                  <td>Rs. {{ lkr(sale.amount_paid) }}</td>
+                </tr>
+                <tr>
+                  <td style="white-space:nowrap; padding-right:2px;">Balance</td>
+                  <td style="padding:0 3px;">:</td>
+                  <td v-if="Number(sale.amount_paid) >= Number(sale.total)">Rs. {{ lkr(Number(sale.amount_paid) - Number(sale.total)) }}</td>
+                  <td v-else style="font-weight:bold; color:#b91c1c;">Rs. {{ lkr(Number(sale.total) - Number(sale.amount_paid)) }} Due</td>
+                </tr>
+              </tbody>
             </table>
           </div>
 
@@ -274,26 +282,32 @@
               <hr class="receipt-divider-double" />
 
               <!-- INVOICE META + CUSTOMER two-column -->
-              <table style="width:100%; font-size:10px; border-collapse:collapse; border-top:1px dashed #555; border-bottom:1px dashed #555; margin-bottom:6px;">
-                <tr>
-                  <td style="padding:3px 5px; vertical-align:top; border-right:1px dashed #555; width:50%;">
-                    <table style="border-collapse:collapse; font-size:inherit;">
-                      <tr><td style="white-space:nowrap; padding-right:2px;">Date</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ fmtDate(sale.sold_at) }}</td></tr>
-                      <tr><td style="white-space:nowrap; padding-right:2px;">Time</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ formatTime(sale.sold_at) }}</td></tr>
-                    </table>
-                  </td>
-                  <td style="padding:3px 5px; vertical-align:top;">
-                    <table style="border-collapse:collapse; font-size:inherit;">
-                      <tr><td style="font-weight:bold; white-space:nowrap; padding-right:2px;">Customer</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ sale.customer?.name ?? 'Walk-in' }}</td></tr>
-                      <tr><td style="white-space:nowrap; padding-right:2px;">Phone</td><td style="padding:0 3px;">:</td><td><span v-for="(p, i) in (sale.customer?.phone ?? '—').split(',')" :key="i" style="display:block;">{{ p.trim() }}</span></td></tr>
-                      <tr v-if="sale.customer?.vehicle_number"><td style="white-space:nowrap; padding-right:2px;">Vehicle</td><td style="padding:0 3px;">:</td><td>{{ sale.customer.vehicle_number }}</td></tr>
-                    </table>
-                  </td>
-                </tr>
+              <table style="width:100%; font-size:inherit; border-collapse:collapse; border-top:1px dashed #555; border-bottom:1px dashed #555; margin-bottom:6px;">
+                <tbody>
+                  <tr>
+                    <td style="padding:3px 5px; vertical-align:top; border-right:1px dashed #555; width:50%;">
+                      <table style="border-collapse:collapse; font-size:inherit;">
+                        <tbody>
+                          <tr><td style="white-space:nowrap; padding-right:2px;">Date</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ fmtDate(sale.sold_at) }}</td></tr>
+                          <tr><td style="white-space:nowrap; padding-right:2px;">Time</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ formatTime(sale.sold_at) }}</td></tr>
+                        </tbody>
+                      </table>
+                    </td>
+                    <td style="padding:3px 5px; vertical-align:top;">
+                      <table style="border-collapse:collapse; font-size:inherit;">
+                        <tbody>
+                          <tr><td style="font-weight:bold; white-space:nowrap; padding-right:2px;">Customer</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ sale.customer?.name ?? 'Walk-in' }}</td></tr>
+                          <tr><td style="white-space:nowrap; padding-right:2px;">Phone</td><td style="padding:0 3px;">:</td><td><span v-for="(p, i) in (sale.customer?.phone ?? '—').split(',')" :key="i" style="display:block;">{{ p.trim() }}</span></td></tr>
+                          <tr v-if="sale.customer?.vehicle_number"><td style="white-space:nowrap; padding-right:2px;">Vehicle</td><td style="padding:0 3px;">:</td><td>{{ sale.customer.vehicle_number }}</td></tr>
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                </tbody>
               </table>
 
               <!-- ITEMS — price is editable on screen -->
-              <table style="width:100%; font-size:10px; border-collapse:collapse; margin-bottom:4px; border:1px solid #333; border-top:none; border-bottom:1px dotted #333;">
+              <table style="width:100%; font-size:inherit; border-collapse:collapse; margin-bottom:4px; border:1px solid #333; border-top:none; border-bottom:1px dotted #333;">
                 <thead>
                   <tr style="border-bottom:1px solid #333;">
                     <th style="text-align:center; padding:3px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
@@ -321,32 +335,34 @@
               </table>
 
               <!-- TOTALS -->
-              <div style="font-size:10px; border-top:1px dashed #333; padding-top:4px;">
+              <div style="font-size:inherit; border-top:1px dashed #333; padding-top:4px;">
                 <div style="display:flex; justify-content:flex-end; margin-top:2px;">
-                  <span class="net-total-box" style="display:inline-flex; gap:4px; padding:3px 8px; background:#111; color:#fff; font-weight:900; font-size:12px;">
+                  <span class="net-total-box" style="display:inline-flex; gap:4px; padding:3px 8px; background:#111; color:#fff; font-weight:900; font-size:14px;">
                     <span>Net Total</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkrInt(billTotal) }}</span>
                   </span>
                 </div>
               </div>
 
-              <div style="font-size:10px; margin-top:4px; border-top:1px solid #333; border-bottom:1px dotted #333; padding:3px 5px;">
+              <div style="font-size:inherit; margin-top:4px; border-top:1px solid #333; border-bottom:1px dotted #333; padding:3px 5px;">
                 <table style="border-collapse:collapse; font-size:inherit; width:100%;">
-                  <tr>
-                    <td style="white-space:nowrap; padding-right:2px; font-weight:bold;">Payment Method</td>
-                    <td style="padding:0 3px; font-weight:bold;">:</td>
-                    <td style="font-weight:bold; text-transform:capitalize;">{{ sale.payment_method?.replace('_',' ') }}</td>
-                  </tr>
-                  <tr>
-                    <td style="white-space:nowrap; padding-right:2px;">Received</td>
-                    <td style="padding:0 3px;">:</td>
-                    <td>Rs. {{ lkrInt(billTotal) }}</td>
-                  </tr>
-                  <tr>
-                    <td style="white-space:nowrap; padding-right:2px;">Balance</td>
-                    <td style="padding:0 3px;">:</td>
-                    <td v-if="Number(sale.amount_paid) >= Number(sale.total)">Rs. {{ lkrInt(Number(sale.amount_paid) - Number(sale.total)) }}</td>
-                    <td v-else style="font-weight:bold; color:#b91c1c;">Rs. {{ lkrInt(Number(sale.total) - Number(sale.amount_paid)) }} Due</td>
-                  </tr>
+                  <tbody>
+                    <tr>
+                      <td style="white-space:nowrap; padding-right:2px; font-weight:bold;">Payment Method</td>
+                      <td style="padding:0 3px; font-weight:bold;">:</td>
+                      <td style="font-weight:bold; text-transform:capitalize;">{{ sale.payment_method?.replace('_',' ') }}</td>
+                    </tr>
+                    <tr>
+                      <td style="white-space:nowrap; padding-right:2px;">Received</td>
+                      <td style="padding:0 3px;">:</td>
+                      <td>Rs. {{ lkrInt(billTotal) }}</td>
+                    </tr>
+                    <tr>
+                      <td style="white-space:nowrap; padding-right:2px;">Balance</td>
+                      <td style="padding:0 3px;">:</td>
+                      <td v-if="Number(sale.amount_paid) >= Number(sale.total)">Rs. {{ lkrInt(Number(sale.amount_paid) - Number(sale.total)) }}</td>
+                      <td v-else style="font-weight:bold; color:#b91c1c;">Rs. {{ lkrInt(Number(sale.total) - Number(sale.amount_paid)) }} Due</td>
+                    </tr>
+                  </tbody>
                 </table>
               </div>
 
@@ -625,7 +641,6 @@ const returnMethods = [
 const returnTotal = computed(() =>
   returnItemRows.value.filter(i => i.included).reduce((s, i) => s + i.unit_price * i.return_qty, 0)
 )
-watch(returnItemRows, () => { returnSuccess.value = '' }, { deep: true })
 
 function openReturnModal() {
   returnItemRows.value = (sale.value?.items ?? []).map(i => ({
@@ -931,7 +946,7 @@ onMounted(async () => {
   box-shadow: 0 0 0 1px #e5e7eb, 0 4px 24px rgba(0,0,0,0.08);
   border-radius: 4px;
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 17px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.5;
   color: #111;
@@ -949,12 +964,14 @@ onMounted(async () => {
   box-shadow: 0 0 0 1px #e5e7eb, 0 4px 24px rgba(0,0,0,0.08);
   border-radius: 4px;
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 17px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.5;
   color: #111;
 }
 .print-only { display:none; }
+
+@page { margin: 2mm 1mm; }
 
 @media print {
   .no-print, aside, nav, header, footer { display: none !important; }
@@ -975,16 +992,20 @@ onMounted(async () => {
 
   /* shared POS print styles — apply to whichever wrapper is shown */
   #receipt-wrapper { position:static !important; width:80mm !important; padding:0 !important; margin:0 !important; overflow:visible !important; }
-  .receipt-paper { width:80mm !important; max-width:80mm !important; margin:0 !important; padding:3mm 8mm 3mm 4mm !important; box-shadow:none !important; border-radius:0 !important; font-size:16pt !important; font-weight:600 !important; font-family:Arial,Helvetica,sans-serif !important; color:#000 !important; background:#fff !important; }
-  #receipt-wrapper * { color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:transparent !important; }
+  .receipt-paper { width:80mm !important; max-width:80mm !important; margin:0 !important; padding:3mm 8mm 3mm 4mm !important; box-shadow:none !important; border-radius:0 !important; font-size:9pt !important; font-weight:600 !important; font-family:Arial,Helvetica,sans-serif !important; color:#000 !important; background:#fff !important; padding:1mm 2mm !important; }
+  #receipt-wrapper * { color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:transparent !important; border-color:#000 !important; }
+  #receipt-wrapper table, #receipt-wrapper td, #receipt-wrapper th { border-color:#000 !important; }
+  #receipt-wrapper .receipt-divider, #receipt-wrapper .receipt-divider-double, #receipt-wrapper .receipt-divider-solid { border-top:1.5px solid #000 !important; }
   #receipt-wrapper .net-total-box,
-  #receipt-wrapper .net-total-box * { background:#111 !important; color:#fff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  #receipt-wrapper .net-total-box * { background:#000 !important; color:#fff !important; font-family:Arial,Helvetica,sans-serif !important; font-size:13pt !important; font-weight:900 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 
   /* customer bill — same 80mm rules as POS receipt */
   #customer-bill-wrapper { position:static !important; width:80mm !important; padding:0 !important; margin:0 !important; overflow:visible !important; }
-  .bill-paper { width:80mm !important; max-width:80mm !important; margin:0 !important; padding:3mm 8mm 3mm 4mm !important; box-shadow:none !important; border-radius:0 !important; font-size:16pt !important; font-weight:600 !important; font-family:Arial,Helvetica,sans-serif !important; color:#000 !important; background:#fff !important; }
-  #customer-bill-wrapper * { color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:transparent !important; }
+  .bill-paper { width:80mm !important; max-width:80mm !important; margin:0 !important; padding:3mm 8mm 3mm 4mm !important; box-shadow:none !important; border-radius:0 !important; font-size:9pt !important; font-weight:600 !important; font-family:Arial,Helvetica,sans-serif !important; color:#000 !important; background:#fff !important; }
+  #customer-bill-wrapper * { color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:transparent !important; border-color:#000 !important; }
+  #customer-bill-wrapper table, #customer-bill-wrapper td, #customer-bill-wrapper th { border-color:#000 !important; }
+  #customer-bill-wrapper .receipt-divider, #customer-bill-wrapper .receipt-divider-double, #customer-bill-wrapper .receipt-divider-solid { border-top:1.5px solid #000 !important; }
   #customer-bill-wrapper .net-total-box,
-  #customer-bill-wrapper .net-total-box * { background:#111 !important; color:#fff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  #customer-bill-wrapper .net-total-box * { background:#000 !important; color:#fff !important; font-family:Arial,Helvetica,sans-serif !important; font-size:13pt !important; font-weight:900 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
 </style>
