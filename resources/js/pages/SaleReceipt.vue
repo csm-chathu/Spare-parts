@@ -157,26 +157,26 @@
           </table>
 
           <!-- ITEMS -->
-          <table style="width:100%; font-size:inherit; border-collapse:collapse; margin-bottom:4px; border:1px solid #333; border-top:none; border-bottom:1px dotted #333;">
+          <table style="width:100%; font-size:10px; border-collapse:collapse; margin-bottom:4px; border:1px solid #333; border-top:none; border-bottom:1px dotted #333;">
             <thead>
               <tr style="border-bottom:1px solid #333;">
-                <th style="text-align:center; padding:3px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
-                <th style="text-align:left; padding:3px 2px; font-weight:bold; border-right:1px solid #333;">Description</th>
-                <th style="text-align:center; padding:3px 2px; width:26px; font-weight:bold; border-right:1px solid #333;">Qty</th>
-                <th style="text-align:center; padding:3px 2px; width:60px; font-weight:bold; line-height:1.2; border-right:1px solid #333;">Price<br/>(Rs.)</th>
-                <th style="text-align:center; padding:3px 2px; width:60px; font-weight:bold; line-height:1.2;">Amount<br/>(Rs.)</th>
+                <th style="text-align:center; padding:2px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
+                <th style="text-align:left; padding:2px 2px; font-weight:bold; border-right:1px solid #333;">Description</th>
+                <th style="text-align:center; padding:2px 2px; width:26px; font-weight:bold; border-right:1px solid #333;">Qty</th>
+                <th style="text-align:center; padding:2px 2px; width:60px; font-weight:bold; line-height:1.2; border-right:1px solid #333;">Price<br/>(Rs.)</th>
+                <th style="text-align:center; padding:2px 2px; width:60px; font-weight:bold; line-height:1.2;">Amount<br/>(Rs.)</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(item, idx) in sale.items" :key="item.id" :style="idx < sale.items.length - 1 ? 'border-bottom:1px solid #ccc' : ''">
-                <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ idx + 1 }}</td>
-                <td style="text-align:left; padding:3px 2px; word-break:break-word; border-right:1px solid #ccc; vertical-align:middle;">
+                <td style="text-align:center; padding:2px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ idx + 1 }}</td>
+                <td style="text-align:left; padding:2px 2px; word-break:break-word; border-right:1px solid #ccc; vertical-align:middle;">
                   {{ item.description || item.product?.name || 'Item' }}
                   <div v-if="Number(item.discount) > 0" style="font-size:10px; color:#555;">Disc: -{{ lkr(item.discount) }}</div>
                 </td>
-                <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ item.quantity }}</td>
-                <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ lkrInt(item.our_price || item.unit_price) }}</td>
-                <td style="text-align:center; padding:3px 2px; vertical-align:middle; font-weight:bold;">{{ lkrInt(item.total) }}</td>
+                <td style="text-align:center; padding:2px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ item.quantity }}</td>
+                <td style="text-align:center; padding:2px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ lkrInt(item.our_price || item.unit_price) }}</td>
+                <td style="text-align:center; padding:2px 2px; vertical-align:middle; font-weight:bold;">{{ lkrInt(item.total) }}</td>
               </tr>
             </tbody>
           </table>
