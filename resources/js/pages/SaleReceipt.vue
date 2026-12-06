@@ -384,6 +384,46 @@
 
       </div><!-- /flex wrapper -->
 
+      <!-- ── Returns Section ── -->
+      <div v-if="sale.returns && sale.returns.length" class="no-print mt-6 max-w-xl">
+        <h3 class="text-sm font-bold text-gray-500 uppercase tracking-widest mb-3 flex items-center gap-2">
+          <ArrowUturnLeftIcon class="w-4 h-4 text-red-500" /> Returns
+        </h3>
+        <div v-for="ret in sale.returns" :key="ret.id" class="mb-4 border border-red-100 rounded-xl overflow-hidden">
+          <!-- Return header -->
+          <div class="flex items-center justify-between px-4 py-2.5 bg-red-50 border-b border-red-100">
+            <div>
+              <span class="font-bold text-sm text-red-700">{{ ret.return_number }}</span>
+              <span class="ml-2 text-xs text-gray-400">{{ fmtDate(ret.created_at) }}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-xs text-gray-500 capitalize mr-2">{{ ret.refund_method?.replace('_', ' ') }}</span>
+              <span class="font-bold text-sm text-red-600">LKR {{ lkr(ret.total) }}</span>
+            </div>
+          </div>
+          <!-- Returned items -->
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="bg-gray-50 text-gray-400 uppercase tracking-wide">
+                <th class="text-left px-4 py-1.5">Item</th>
+                <th class="text-center px-3 py-1.5">Qty</th>
+                <th class="text-right px-4 py-1.5">Refund</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in ret.items" :key="item.id" class="border-t border-gray-100">
+                <td class="px-4 py-2 text-gray-700">{{ item.description }}</td>
+                <td class="px-3 py-2 text-center text-gray-600">{{ item.quantity }}</td>
+                <td class="px-4 py-2 text-right font-semibold text-gray-800">LKR {{ lkr(item.total) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <!-- Reason -->
+          <div v-if="ret.reason" class="px-4 py-2 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
+            Reason: {{ ret.reason }}
+          </div>
+        </div>
+      </div>
 
     </template>
 
@@ -474,7 +514,7 @@
             </div>
             <div class="flex gap-2">
               <button @click="showReturnModal = false" class="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-100 font-medium">Cancel</button>
-              <button @click="processReturn" :disabled="processingReturn || returnTotal === 0 || returnSuccess"
+              <button @click="processReturn" :disabled="processingReturn || returnTotal <= 0 || returnSuccess === true"
                 class="px-6 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-bold flex items-center gap-2 transition-colors">
                 <ArrowPathIcon v-if="processingReturn" class="w-4 h-4 animate-spin" />
                 {{ processingReturn ? 'Processing…' : 'Process Return' }}
@@ -628,7 +668,7 @@ const returnItemRows   = ref([])
 const returnForm       = ref({ reason: '', refund_method: 'cash' })
 const processingReturn = ref(false)
 const returnError      = ref('')
-const returnSuccess    = ref('')
+const returnSuccess    = ref(false)
 
 
 const returnMethods = [
@@ -651,9 +691,10 @@ function openReturnModal() {
     return_qty:   1,
     included:     true,
   }))
-  returnForm.value = { reason: '', refund_method: 'cash' }
-  returnError.value   = ''
-  returnSuccess.value = ''
+  returnForm.value      = { reason: '', refund_method: 'cash' }
+  returnError.value     = ''
+  returnSuccess.value   = false
+  processingReturn.value = false
   showReturnModal.value = true
 }
 
@@ -670,7 +711,7 @@ async function processReturn() {
         quantity:     i.return_qty,
       })),
     })
-    returnSuccess.value = 'Return processed successfully.'
+    returnSuccess.value = true
     const { data } = await axios.get(`/api/sales/${sale.value.id}`)
     sale.value = data
     setTimeout(() => { showReturnModal.value = false }, 1500)

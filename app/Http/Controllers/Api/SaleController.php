@@ -206,7 +206,7 @@ class SaleController extends Controller
     public function show(Sale $sale)
     {
         $this->authorizeBranch($sale->branch_id);
-        return response()->json($sale->load(['items.product', 'customer:id,name,phone,email,vehicle_number', 'user', 'journalEntry']));
+        return response()->json($sale->load(['items.product', 'customer:id,name,phone,email,vehicle_number', 'user', 'journalEntry', 'returns.items']));
     }
 
     public function settleBooking(Request $request, Sale $sale)

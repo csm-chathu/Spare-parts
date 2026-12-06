@@ -141,6 +141,15 @@ class ProductController extends Controller
         }
     }
 
+    public function autoBarcode(Request $request, Product $product)
+    {
+        $this->authorizeBranch($product->branch_id);
+        if (empty($product->barcode)) {
+            $product->update(['barcode' => $this->nextBarcode()]);
+        }
+        return response()->json(['barcode' => $product->barcode]);
+    }
+
     public function assignBarcode(Request $request, Product $product)
     {
         $this->authorizeBranch($product->branch_id);
@@ -159,6 +168,31 @@ class ProductController extends Controller
         }
         $product->delete();
         return response()->json(['message' => 'Product deleted']);
+    }
+
+    public function generateBarcodes(Request $request)
+    {
+        $user     = $request->user();
+        $query    = Product::withTrashed()->whereNull('barcode')->orWhere('barcode', '');
+        if (!$user->isAdmin()) {
+            $query->where('branch_id', $user->branch_id);
+        }
+        $products = $query->get();
+        $count    = 0;
+        foreach ($products as $product) {
+            $product->update(['barcode' => $this->nextBarcode()]);
+            $count++;
+        }
+        return response()->json(['generated' => $count]);
+    }
+
+    private function nextBarcode(): string
+    {
+        $max = Product::withTrashed()
+            ->whereNotNull('barcode')
+            ->where('barcode', 'regexp', '^[0-9]+$')
+            ->max('barcode');
+        return $max ? (string)((int)$max + 1) : '10000001';
     }
 
     private function isExternalUrl(string $path): bool

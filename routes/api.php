@@ -81,7 +81,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('suppliers/{supplier}/products', [SupplierController::class, 'products']);
     Route::apiResource('suppliers',    SupplierController::class);
     Route::apiResource('products',     ProductController::class);
+    Route::post('products/generate-barcodes', [ProductController::class, 'generateBarcodes']);
     Route::patch('products/{product}/barcode', [ProductController::class, 'assignBarcode']);
+    Route::post('products/{product}/auto-barcode', [ProductController::class, 'autoBarcode']);
     Route::apiResource('customers',    CustomerController::class);
     Route::apiResource('sales',        SaleController::class);
     Route::post('/sales/{sale}/settle-booking', [SaleController::class, 'settleBooking']);

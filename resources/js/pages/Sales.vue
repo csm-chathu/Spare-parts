@@ -12,6 +12,15 @@
         <input v-model="dateFrom" type="date" class="form-input w-36" @change="fetchData" title="From date" />
         <span class="text-gray-400 text-xs">to</span>
         <input v-model="dateTo"   type="date" class="form-input w-36" @change="fetchData" title="To date" />
+        <button @click="setQuickDate('today')"
+          :class="quickDateActive === 'today' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700'"
+          class="px-2.5 py-1 rounded-full text-xs font-semibold transition-colors">Today</button>
+        <button @click="setQuickDate('week')"
+          :class="quickDateActive === 'week' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700'"
+          class="px-2.5 py-1 rounded-full text-xs font-semibold transition-colors">This Week</button>
+        <button @click="setQuickDate('month')"
+          :class="quickDateActive === 'month' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700'"
+          class="px-2.5 py-1 rounded-full text-xs font-semibold transition-colors">This Month</button>
         <select v-model="statusFilter" class="form-input w-32" @change="fetchData">
           <option value="">All status</option>
           <option value="draft">Draft</option>
@@ -295,7 +304,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import axios from 'axios'
 import {
@@ -308,6 +317,21 @@ import { fmtDate } from '../utils/date.js'
 
 const router       = useRouter()
 const route        = useRoute()
+
+const SALES_FILTERS_KEY = 'sales_filters'
+function loadSalesFilters() {
+  try {
+    const raw = localStorage.getItem(SALES_FILTERS_KEY)
+    if (raw) return JSON.parse(raw)
+  } catch {}
+  return { search: '', dateFrom: new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10), dateTo: '', statusFilter: '', typeFilter: '' }
+}
+function saveSalesFilters() {
+  localStorage.setItem(SALES_FILTERS_KEY, JSON.stringify({
+    search: search.value, dateFrom: dateFrom.value, dateTo: dateTo.value,
+    statusFilter: statusFilter.value, typeFilter: typeFilter.value,
+  }))
+}
 
 const SALES_COLS_KEY = 'sales_columns'
 const salesColDefs = [
@@ -328,19 +352,48 @@ function loadSalesCols() {
 const salesCols = ref(loadSalesCols())
 function saveSalesCols() { localStorage.setItem(SALES_COLS_KEY, JSON.stringify(salesCols.value)) }
 
+const _f           = loadSalesFilters()
 const sales        = ref({ data: [] })
-const search       = ref('')
+const search       = ref(_f.search)
 const page         = ref(1)
-const dateFrom     = ref(new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10))
-const dateTo       = ref('')
-const statusFilter = ref('')
-const typeFilter   = ref('')
+const dateFrom     = ref(_f.dateFrom)
+const dateTo       = ref(_f.dateTo)
+const statusFilter = ref(_f.statusFilter)
+const typeFilter   = ref(_f.typeFilter)
 const loading      = ref(false)
 const settleModal  = ref(false)
 const settleSale   = ref(null)
 const settleForm   = ref({ payment_method: 'cash', amount_received: 0, notes: '' })
 const settleError  = ref('')
 const settling     = ref(false)
+
+watch([search, dateFrom, dateTo, statusFilter, typeFilter], saveSalesFilters)
+
+function toISO(d) { return d.toISOString().slice(0, 10) }
+function setQuickDate(range) {
+  const now = new Date()
+  if (range === 'today') {
+    dateFrom.value = toISO(now)
+    dateTo.value   = toISO(now)
+  } else if (range === 'week') {
+    const mon = new Date(now); mon.setDate(now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1))
+    dateFrom.value = toISO(mon)
+    dateTo.value   = toISO(now)
+  } else if (range === 'month') {
+    dateFrom.value = toISO(new Date(now.getFullYear(), now.getMonth(), 1))
+    dateTo.value   = toISO(now)
+  }
+  page.value = 1; fetchData()
+}
+const quickDateActive = computed(() => {
+  const now = new Date(); const today = toISO(now)
+  const mon = new Date(now); mon.setDate(now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1))
+  const monthStart = toISO(new Date(now.getFullYear(), now.getMonth(), 1))
+  if (dateFrom.value === today && dateTo.value === today) return 'today'
+  if (dateFrom.value === toISO(mon) && dateTo.value === today) return 'week'
+  if (dateFrom.value === monthStart && dateTo.value === today) return 'month'
+  return ''
+})
 
 let timer = null
 function debouncedFetch() { clearTimeout(timer); timer = setTimeout(() => { page.value = 1; fetchData() }, 400) }
@@ -365,7 +418,9 @@ async function fetchData() {
 function clearFilters() {
   search.value = ''; dateFrom.value = ''; dateTo.value = ''
   statusFilter.value = ''; typeFilter.value = ''
-  page.value = 1; fetchData()
+  page.value = 1
+  localStorage.removeItem(SALES_FILTERS_KEY)
+  fetchData()
 }
 
 const totalRevenue = computed(() => {
