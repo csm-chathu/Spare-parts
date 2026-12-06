@@ -157,7 +157,7 @@
           </table>
 
           <!-- ITEMS -->
-          <table style="width:100%; font-size:10px; border-collapse:collapse; margin-bottom:4px; border:1px solid #333; border-top:none; border-bottom:1px dotted #333;">
+          <table style="width:100%; font-size:10.5px; border-collapse:collapse; margin-bottom:4px; border:1px solid #333; border-top:none; border-bottom:1px dotted #333;">
             <thead>
               <tr style="border-bottom:1px solid #333;">
                 <th style="text-align:center; padding:2px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
@@ -195,9 +195,9 @@
             <div v-if="Number(sale.maintenance_amount) > 0" style="display:flex; justify-content:flex-end; gap:4px; margin-bottom:2px; font-weight:bold;">
               <span>Maintenance</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkr(sale.maintenance_amount) }}</span>
             </div>
-            <div style="display:flex; justify-content:flex-end; margin-top:2px;">
-              <span class="net-total-box" style="display:inline-flex; gap:4px; padding:3px 8px; background:#111; color:#fff; font-weight:900; font-size:15px;">
-                <span>Net Total</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkr(sale.total) }}</span>
+            <div style="margin-top:2px;">
+              <span class="net-total-box" style="display:flex; justify-content:space-between; gap:4px; padding:3px 8px; background:#111; color:#fff; font-weight:900; font-size:15px; width:100%; box-sizing:border-box;">
+                <span>Net Total</span><span style="margin-left:auto;">Rs. {{ lkr(sale.total) }}</span>
               </span>
             </div>
           </div>
@@ -336,9 +336,9 @@
 
               <!-- TOTALS -->
               <div style="font-size:inherit; border-top:1px dashed #333; padding-top:4px;">
-                <div style="display:flex; justify-content:flex-end; margin-top:2px;">
-                  <span class="net-total-box" style="display:inline-flex; gap:4px; padding:3px 8px; background:#111; color:#fff; font-weight:900; font-size:14px;">
-                    <span>Net Total</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkrInt(billTotal) }}</span>
+                <div style="margin-top:2px;">
+                  <span class="net-total-box" style="display:flex; justify-content:space-between; gap:4px; padding:3px 8px; background:#111; color:#fff; font-weight:900; font-size:14px; width:100%; box-sizing:border-box;">
+                    <span>Net Total</span><span style="margin-left:auto;">Rs. {{ lkrInt(billTotal) }}</span>
                   </span>
                 </div>
               </div>
