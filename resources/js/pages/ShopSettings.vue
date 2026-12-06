@@ -58,6 +58,37 @@
         </div>
       </div>
 
+      <!-- Footer Logo upload -->
+      <div>
+        <label class="form-label">Footer Logo <span class="text-xs text-gray-400 font-normal">(optional — shown at bottom of receipt)</span></label>
+        <div class="flex items-center gap-4">
+          <div class="w-24 h-24 border-2 rounded-xl flex items-center justify-center bg-gray-50 shrink-0 overflow-hidden transition-colors border-dashed border-gray-200">
+            <img v-if="form.footer_logo_url" :src="form.footer_logo_url" alt="Footer Logo" class="w-full h-full object-contain p-1" />
+            <PhotoIcon v-else class="w-8 h-8 text-gray-300" />
+          </div>
+          <div class="flex-1 space-y-2">
+            <input ref="footerLogoInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" class="hidden" @change="onFooterLogoChange" />
+            <button type="button" @click="footerLogoInput.click()" :disabled="footerLogoUploading"
+              class="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 transition-colors">
+              <ArrowPathIcon v-if="footerLogoUploading" class="w-4 h-4 animate-spin text-amber-500" />
+              <ArrowUpTrayIcon v-else class="w-4 h-4" />
+              {{ footerLogoUploading ? 'Uploading…' : 'Upload Image' }}
+            </button>
+            <div v-if="footerLogoUploading" class="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full bg-amber-400 rounded-full animate-pulse" style="width:70%"></div>
+            </div>
+            <p class="text-xs text-gray-400">PNG, JPG, GIF, WebP or SVG · max 2 MB</p>
+            <div v-if="form.footer_logo_url" class="flex items-center gap-2">
+              <span class="text-xs text-green-600 flex items-center gap-1"><CheckCircleIcon class="w-3.5 h-3.5" /> Footer logo uploaded</span>
+              <button type="button" @click="removeFooterLogo" class="text-xs text-red-500 hover:text-red-700 underline">Remove</button>
+            </div>
+            <p v-if="footerLogoError" class="text-xs text-red-500 flex items-center gap-1">
+              <ExclamationTriangleIcon class="w-3.5 h-3.5" /> {{ footerLogoError }}
+            </p>
+          </div>
+        </div>
+      </div>
+
       <div>
         <label class="form-label">Shop Name <span class="text-red-400">*</span></label>
         <input v-model="form.shop_name" type="text" placeholder="e.g. Siril Motors" class="form-input" maxlength="200" />
@@ -162,16 +193,20 @@ const form = ref({
   address:    '',
   phone:      '',
   br_number:  '',
-  logo_url:   '',
+  logo_url:        '',
+  footer_logo_url: '',
   print_mode: 'pos',
 })
-const saving        = ref(false)
-const saved         = ref(false)
-const error         = ref('')
-const logoInput     = ref(null)
-const logoUploading = ref(false)
-const logoError     = ref('')
-const dragOver      = ref(false)
+const saving              = ref(false)
+const saved               = ref(false)
+const error               = ref('')
+const logoInput           = ref(null)
+const logoUploading       = ref(false)
+const logoError           = ref('')
+const dragOver            = ref(false)
+const footerLogoInput     = ref(null)
+const footerLogoUploading = ref(false)
+const footerLogoError     = ref('')
 
 onMounted(async () => {
   try {
@@ -223,6 +258,32 @@ async function onDrop(e) {
 
 function removeLogo() {
   form.value.logo_url = ''
+}
+
+async function onFooterLogoChange(e) {
+  const file = e.target.files[0]
+  e.target.value = ''
+  if (!file) return
+  if (file.size > 2 * 1024 * 1024) { footerLogoError.value = 'File too large. Maximum size is 2 MB.'; return }
+  if (!file.type.startsWith('image/')) { footerLogoError.value = 'Only image files are allowed.'; return }
+  footerLogoError.value     = ''
+  footerLogoUploading.value = true
+  try {
+    const fd = new FormData()
+    fd.append('logo', file)
+    const { data } = await axios.post('/api/shop-settings/logo?type=footer', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    form.value.footer_logo_url = data.footer_logo_url
+  } catch (e) {
+    footerLogoError.value = e.response?.data?.message ?? 'Upload failed. Please try again.'
+  } finally {
+    footerLogoUploading.value = false
+  }
+}
+
+function removeFooterLogo() {
+  form.value.footer_logo_url = ''
 }
 
 const backingUp   = ref(false)

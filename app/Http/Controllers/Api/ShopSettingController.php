@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 class ShopSettingController extends Controller
 {
     private const ALLOWED_KEYS = [
-        'shop_name', 'address', 'phone', 'br_number', 'logo_url', 'print_mode',
+        'shop_name', 'address', 'phone', 'br_number', 'logo_url', 'footer_logo_url', 'print_mode',
     ];
 
     public function branding()
@@ -19,8 +19,9 @@ class ShopSettingController extends Controller
         $all = ShopSetting::allAsObject();
 
         return response()->json([
-            'shop_name' => $all['shop_name'] ?? config('app.name', 'Jewellery Store'),
-            'logo_url'  => $all['logo_url'] ?? '',
+            'shop_name'        => $all['shop_name'] ?? config('app.name', 'Jewellery Store'),
+            'logo_url'         => $all['logo_url'] ?? '',
+            'footer_logo_url'  => $all['footer_logo_url'] ?? '',
         ]);
     }
 
@@ -32,12 +33,13 @@ class ShopSettingController extends Controller
     public function update(Request $request)
     {
         $data = $request->validate([
-            'shop_name'  => 'nullable|string|max:200',
-            'address'    => 'nullable|string|max:500',
-            'phone'      => 'nullable|string|max:50',
-            'br_number'  => 'nullable|string|max:100',
-            'logo_url'   => 'nullable|string|max:1000',
-            'print_mode' => 'nullable|in:pos,a5',
+            'shop_name'       => 'nullable|string|max:200',
+            'address'         => 'nullable|string|max:500',
+            'phone'           => 'nullable|string|max:50',
+            'br_number'       => 'nullable|string|max:100',
+            'logo_url'        => 'nullable|string|max:1000',
+            'footer_logo_url' => 'nullable|string|max:1000',
+            'print_mode'      => 'nullable|in:pos,a5',
         ]);
 
         foreach (self::ALLOWED_KEYS as $key) {
@@ -89,16 +91,19 @@ class ShopSettingController extends Controller
             ], 502);
         }
 
+        $isFooter = $request->query('type') === 'footer';
+        $settingKey = $isFooter ? 'footer_logo_url' : 'logo_url';
+
         // Delete old Cloudinary asset if it exists
-        $old = ShopSetting::getValue('logo_url');
+        $old = ShopSetting::getValue($settingKey);
         if ($old && str_contains($old, 'cloudinary.com')) {
             $this->deleteCloudinaryAsset($old, $cloudName, $apiKey, $apiSecret);
         }
 
         $url = $response->json('secure_url');
-        ShopSetting::setValue('logo_url', $url);
+        ShopSetting::setValue($settingKey, $url);
 
-        return response()->json(['logo_url' => $url]);
+        return response()->json([$settingKey => $url]);
     }
 
     private function deleteCloudinaryAsset(string $url, string $cloudName, string $apiKey, string $apiSecret): void

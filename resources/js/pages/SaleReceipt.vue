@@ -116,112 +116,105 @@
           <!-- HEADER -->
           <div style="text-align:center; margin-bottom:6px;">
             <img v-if="shop.logo_url" :src="shop.logo_url" alt="logo"
-              style="max-height:40px; max-width:160px; object-fit:contain; display:block; margin:0 auto 4px;" />
-            <div style="font-size:18px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">
+              style="width:100%; max-height:80px; object-fit:contain; display:block; margin:0 auto 4px;" />
+            <div v-if="!shop.logo_url" style="font-size:18px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">
               {{ shop.shop_name || appName }}
             </div>
             <div v-if="shop.address || shop.phone" style="font-size:13px; color:#555; margin-top:2px;">
-              <span v-if="shop.address">{{ shop.address }}</span><span v-if="shop.address && shop.phone"> | </span><span v-if="shop.phone">{{ shop.phone }}</span>
+              <div v-if="shop.address">{{ shop.address }}</div>
+              <div v-if="shop.phone"><span v-for="(p, i) in shop.phone.split(',')" :key="i" style="display:block;">{{ p.trim() }}</span></div>
             </div>
             <div v-if="shop.br_number" style="font-size:13px; color:#555;">BR: {{ shop.br_number }}</div>
-            <div style="font-size:13px; margin-top:3px;">Sales Receipt</div>
+            <div style="font-size:11px; font-weight:bold; margin-top:3px;">{{ sale.invoice_number }}</div>
           </div>
 
-          <hr class="receipt-divider-double" />
+          <div v-if="sale.sale_type === 'booking'" style="text-align:center; font-weight:bold; font-size:12px; background:#111; color:#fff; padding:2px 0; margin-bottom:4px; letter-spacing:1px;">&#9733; BOOKING ADVANCE &#9733;</div>
 
-          <!-- INVOICE META -->
-          <div style="font-size:11px; margin-bottom:4px;">
-            <div v-if="sale.sale_type === 'booking'" style="text-align:center; font-weight:bold; font-size:12px; background:#111; color:#fff; padding:2px 0; margin-bottom:4px; letter-spacing:1px;">&#9733; BOOKING ADVANCE &#9733;</div>
-            <div class="flex-row"><span>Invoice :</span><span style="font-weight:bold; float:right;">{{ sale.invoice_number }}</span></div>
-            <div class="flex-row"><span>Date    :</span><span style="float:right;">{{ fmtDate(sale.sold_at) }}</span></div>
-            <div class="flex-row"><span>Time    :</span><span style="float:right;">{{ formatTime(sale.sold_at) }}</span></div>
-            <div class="flex-row"><span>Cashier :</span><span style="float:right;">{{ sale.user?.name ?? '&mdash;' }}</span></div>
-            <div class="flex-row"><span>Payment :</span><span style="float:right; text-transform:capitalize;">{{ sale.payment_method?.replace('_',' ') }}</span></div>
-            <div class="flex-row">
-              <span>Status  :</span>
-              <span style="float:right; font-weight:bold; text-transform:capitalize;">{{ sale.payment_status?.toUpperCase() }}</span>
-            </div>
-            <div v-if="sale.sale_type === 'booking' && sale.booking_expires_at" class="flex-row" style="color:#b91c1c; font-weight:bold;">
-              <span>Expires :</span><span style="float:right;">{{ fmtDate(sale.booking_expires_at) }}</span>
-            </div>
-          </div>
-
-          <hr class="receipt-divider" />
-
-          <!-- CUSTOMER -->
-          <div style="font-size:11px; margin-bottom:4px;">
-            <div><strong>Customer:</strong> {{ sale.customer?.name ?? 'Walk-in' }}</div>
-            <div v-if="sale.customer?.phone">Phone: {{ sale.customer.phone }}</div>
-            <div v-if="sale.customer?.vehicle_number">Vehicle: {{ sale.customer.vehicle_number }}</div>
-          </div>
-
-          <hr class="receipt-divider" />
+          <!-- INVOICE META + CUSTOMER two-column -->
+          <table style="width:100%; font-size:11px; border-collapse:collapse; border-top:1px dashed #555; border-bottom:1px dashed #555; margin-bottom:6px;">
+            <tr>
+              <td style="padding:3px 5px; vertical-align:top; border-right:1px dashed #555; width:50%;">
+                <table style="border-collapse:collapse; font-size:inherit;">
+                  <tr><td style="white-space:nowrap; padding-right:2px;">Date</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ fmtDate(sale.sold_at) }}</td></tr>
+                  <tr><td style="white-space:nowrap; padding-right:2px;">Time</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ formatTime(sale.sold_at) }}</td></tr>
+                  <tr v-if="sale.sale_type === 'booking' && sale.booking_expires_at"><td style="white-space:nowrap; color:#b91c1c; font-weight:bold;">Expires</td><td style="padding:0 3px; color:#b91c1c;">:</td><td style="color:#b91c1c; font-weight:bold;">{{ fmtDate(sale.booking_expires_at) }}</td></tr>
+                </table>
+              </td>
+              <td style="padding:3px 5px; vertical-align:top;">
+                <table style="border-collapse:collapse; font-size:inherit;">
+                  <tr><td style="font-weight:bold; white-space:nowrap; padding-right:2px;">Customer</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ sale.customer?.name ?? 'Walk-in' }}</td></tr>
+                  <tr><td style="white-space:nowrap; padding-right:2px;">Phone</td><td style="padding:0 3px;">:</td><td><span v-for="(p, i) in (sale.customer?.phone ?? '—').split(',')" :key="i" style="display:block;">{{ p.trim() }}</span></td></tr>
+                  <tr v-if="sale.customer?.vehicle_number"><td style="white-space:nowrap; padding-right:2px;">Vehicle</td><td style="padding:0 3px;">:</td><td>{{ sale.customer.vehicle_number }}</td></tr>
+                </table>
+              </td>
+            </tr>
+          </table>
 
           <!-- ITEMS -->
-          <div style="font-size:11px;">
-            <div style="border-bottom:1px solid #333; padding-bottom:3px; margin-bottom:3px;">
-              <div style="display:flex; font-weight:bold;">
-                <span style="flex:1;">Item</span>
-                <span style="width:24px; text-align:center;">Qty</span>
-                <span style="width:62px; text-align:right;">Price</span>
-                <span style="width:62px; text-align:right;">Our</span>
-                <span style="width:66px; text-align:right;">Total</span>
-              </div>
-            </div>
-            <div v-for="(item, idx) in sale.items" :key="item.id"
-              :style="{ marginBottom:0, padding:'3px 2px', borderBottom: idx < sale.items.length - 1 ? '1px solid #bbb' : 'none' }">
-              <!-- Line 1: item name -->
-              <div style="font-weight:bold; word-break:break-word; margin-bottom:2px;">
-                {{ item.description || item.product?.name || 'Item' }}
-              </div>
-              <!-- Line 2: qty / prices -->
-              <div style="display:flex; align-items:baseline; color:#333;">
-                <span style="flex:1;"></span>
-                <span style="width:24px; text-align:center;">{{ item.quantity }}</span>
-                <span style="width:62px; text-align:right;">{{ lkrInt(item.unit_price) }}</span>
-                <span style="width:62px; text-align:right; color:#777;">{{ item.our_price ? lkrInt(item.our_price) : '—' }}</span>
-                <span style="width:66px; text-align:right; font-weight:bold;">{{ lkrInt(item.total) }}</span>
-              </div>
-              <div v-if="Number(item.discount) > 0" style="font-size:10px; color:#555; text-align:right;">
-                Disc: -{{ lkr(item.discount) }}
-              </div>
-            </div>
-          </div>
+          <table style="width:100%; font-size:11px; border-collapse:collapse; margin-bottom:4px; border:1px solid #333; border-top:none; border-bottom:1px dotted #333;">
+            <thead>
+              <tr style="border-bottom:1px solid #333;">
+                <th style="text-align:center; padding:3px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
+                <th style="text-align:center; padding:3px 2px; font-weight:bold; border-right:1px solid #333;">Description</th>
+                <th style="text-align:center; padding:3px 2px; width:26px; font-weight:bold; border-right:1px solid #333;">Qty</th>
+                <th style="text-align:center; padding:3px 2px; width:60px; font-weight:bold; line-height:1.2; border-right:1px solid #333;">Price<br/>(Rs.)</th>
+                <th style="text-align:center; padding:3px 2px; width:60px; font-weight:bold; line-height:1.2;">Amount<br/>(Rs.)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(item, idx) in sale.items" :key="item.id" :style="idx < sale.items.length - 1 ? 'border-bottom:1px solid #ccc' : ''">
+                <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ idx + 1 }}</td>
+                <td style="text-align:center; padding:3px 2px; word-break:break-word; border-right:1px solid #ccc; vertical-align:middle;">
+                  {{ item.description || item.product?.name || 'Item' }}
+                  <div v-if="Number(item.discount) > 0" style="font-size:10px; color:#555;">Disc: -{{ lkr(item.discount) }}</div>
+                </td>
+                <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ item.quantity }}</td>
+                <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ lkrInt(item.our_price || item.unit_price) }}</td>
+                <td style="text-align:center; padding:3px 2px; vertical-align:middle; font-weight:bold;">{{ lkrInt(item.total) }}</td>
+              </tr>
+            </tbody>
+          </table>
 
           <!-- TOTALS -->
-          <div style="font-size:12px;">
-            <div v-if="Number(sale.subtotal) !== Number(sale.total)" style="display:flex; justify-content:space-between; margin-bottom:2px;">
-              <span>Subtotal</span><span>LKR {{ lkr(sale.subtotal) }}</span>
+          <div style="font-size:11px; padding-top:4px;">
+            <div style="display:flex; justify-content:flex-end; gap:4px; margin-bottom:2px; font-weight:bold;">
+              <span>Subtotal</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkr(sale.subtotal) }}</span>
             </div>
-            <div v-if="Number(sale.discount) > 0" style="display:flex; justify-content:space-between; margin-bottom:2px;">
-              <span>Discount</span><span>-LKR {{ lkr(sale.discount) }}</span>
+            <div style="display:flex; justify-content:flex-end; gap:4px; margin-bottom:2px; font-weight:bold;">
+              <span>Discount</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkr(sale.discount || 0) }}</span>
             </div>
-            <div v-if="Number(sale.tax) > 0" style="display:flex; justify-content:space-between; margin-bottom:2px;">
-              <span>Tax ({{ sale.tax_rate }}%)</span><span>+LKR {{ lkr(sale.tax) }}</span>
+            <div v-if="Number(sale.tax) > 0" style="display:flex; justify-content:flex-end; gap:4px; margin-bottom:2px; font-weight:bold;">
+              <span>Tax ({{ sale.tax_rate }}%)</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkr(sale.tax) }}</span>
             </div>
-            <div v-if="Number(sale.maintenance_amount) > 0" style="display:flex; justify-content:space-between; margin-bottom:2px;">
-              <span>Maintenance</span><span>+LKR {{ lkr(sale.maintenance_amount) }}</span>
+            <div v-if="Number(sale.maintenance_amount) > 0" style="display:flex; justify-content:flex-end; gap:4px; margin-bottom:2px; font-weight:bold;">
+              <span>Maintenance</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkr(sale.maintenance_amount) }}</span>
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:2px;">
+              <span class="net-total-box" style="display:inline-flex; gap:4px; padding:3px 8px; background:#111; color:#fff; font-weight:900; font-size:13px;">
+                <span>Net Total</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkr(sale.total) }}</span>
+              </span>
             </div>
           </div>
 
-          <hr class="receipt-divider-double" />
-
-          <div style="display:flex; justify-content:space-between; font-size:15px; font-weight:bold; margin:4px 0;">
-            <span>TOTAL</span><span>LKR {{ lkr(sale.total) }}</span>
-          </div>
-
-          <hr class="receipt-divider" />
-
-          <div style="font-size:12px;">
-            <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-              <span>Paid</span><span>LKR {{ lkr(sale.amount_paid) }}</span>
-            </div>
-            <div v-if="Number(sale.amount_paid) > Number(sale.total)" style="display:flex; justify-content:space-between; font-weight:bold;">
-              <span>Change</span><span>LKR {{ lkr(Number(sale.amount_paid) - Number(sale.total)) }}</span>
-            </div>
-            <div v-if="Number(sale.amount_paid) < Number(sale.total)" style="display:flex; justify-content:space-between; font-weight:bold;">
-              <span>Balance Due</span><span>LKR {{ lkr(Number(sale.total) - Number(sale.amount_paid)) }}</span>
-            </div>
+          <div style="font-size:11px; margin-top:4px; border-top:1px solid #333; border-bottom:1px dotted #333; padding:3px 5px;">
+            <table style="border-collapse:collapse; font-size:inherit; width:100%;">
+              <tr>
+                <td style="white-space:nowrap; padding-right:2px; font-weight:bold;">Payment Method</td>
+                <td style="padding:0 3px; font-weight:bold;">:</td>
+                <td style="font-weight:bold; text-transform:capitalize;">{{ sale.payment_method?.replace('_',' ') }}</td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap; padding-right:2px;">Received</td>
+                <td style="padding:0 3px;">:</td>
+                <td>Rs. {{ lkr(sale.amount_paid) }}</td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap; padding-right:2px;">Balance</td>
+                <td style="padding:0 3px;">:</td>
+                <td v-if="Number(sale.amount_paid) >= Number(sale.total)">Rs. {{ lkr(Number(sale.amount_paid) - Number(sale.total)) }}</td>
+                <td v-else style="font-weight:bold; color:#b91c1c;">Rs. {{ lkr(Number(sale.total) - Number(sale.amount_paid)) }} Due</td>
+              </tr>
+            </table>
           </div>
 
           <!-- NOTES -->
@@ -230,9 +223,9 @@
             Note: {{ sale.notes }}
           </div>
 
-          <hr class="receipt-divider" />
-
           <!-- FOOTER -->
+          <img v-if="shop.footer_logo_url" :src="shop.footer_logo_url" alt="footer logo"
+            style="width:100%; max-height:60px; object-fit:contain; display:block; margin:4px auto 2px;" />
           <div style="text-align:center; margin:4px 0 2px; font-size:10px; font-weight:bold; letter-spacing:0.4px;">
             {{ shop.shop_name || appName }} &mdash; Your Ride... Our Care...
           </div>
@@ -266,12 +259,13 @@
               <!-- HEADER -->
               <div style="text-align:center; margin-bottom:6px;">
                 <img v-if="shop.logo_url" :src="shop.logo_url" alt="logo"
-                  style="max-height:40px; max-width:160px; object-fit:contain; display:block; margin:0 auto 4px;" />
-                <div style="font-size:17px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">
+                  style="width:100%; max-height:80px; object-fit:contain; display:block; margin:0 auto 4px;" />
+                <div v-if="!shop.logo_url" style="font-size:17px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">
                   {{ shop.shop_name || appName }}
                 </div>
                 <div v-if="shop.address || shop.phone" style="font-size:12px; color:#555; margin-top:2px;">
-                  <span v-if="shop.address">{{ shop.address }}</span><span v-if="shop.address && shop.phone"> | </span><span v-if="shop.phone">{{ shop.phone }}</span>
+                  <div v-if="shop.address">{{ shop.address }}</div>
+                  <div v-if="shop.phone"><span v-for="(p, i) in shop.phone.split(',')" :key="i" style="display:block;">{{ p.trim() }}</span></div>
                 </div>
                 <div v-if="shop.br_number" style="font-size:12px; color:#555;">BR: {{ shop.br_number }}</div>
                 <div style="font-size:12px; margin-top:3px;">Customer Bill</div>
@@ -279,72 +273,81 @@
 
               <hr class="receipt-divider-double" />
 
-              <!-- INVOICE META -->
-              <div style="font-size:10px; margin-bottom:4px;">
-                <div class="flex-row"><span>Invoice :</span><span style="font-weight:bold; float:right;">{{ sale.invoice_number }}</span></div>
-                <div class="flex-row"><span>Date    :</span><span style="float:right;">{{ fmtDate(sale.sold_at) }}</span></div>
-                <div class="flex-row"><span>Time    :</span><span style="float:right;">{{ formatTime(sale.sold_at) }}</span></div>
-                <div class="flex-row"><span>Cashier :</span><span style="float:right;">{{ sale.user?.name ?? '—' }}</span></div>
-                <div class="flex-row"><span>Payment :</span><span style="float:right; text-transform:capitalize;">{{ sale.payment_method?.replace('_',' ') }}</span></div>
-              </div>
-
-              <hr class="receipt-divider" />
-
-              <!-- CUSTOMER -->
-              <div style="font-size:10px; margin-bottom:4px;">
-                <div><strong>Customer:</strong> {{ sale.customer?.name ?? 'Walk-in' }}</div>
-                <div v-if="sale.customer?.phone">Phone: {{ sale.customer.phone }}</div>
-                <div v-if="sale.customer?.vehicle_number">Vehicle: {{ sale.customer.vehicle_number }}</div>
-              </div>
-
-              <hr class="receipt-divider" />
+              <!-- INVOICE META + CUSTOMER two-column -->
+              <table style="width:100%; font-size:10px; border-collapse:collapse; border-top:1px dashed #555; border-bottom:1px dashed #555; margin-bottom:6px;">
+                <tr>
+                  <td style="padding:3px 5px; vertical-align:top; border-right:1px dashed #555; width:50%;">
+                    <table style="border-collapse:collapse; font-size:inherit;">
+                      <tr><td style="white-space:nowrap; padding-right:2px;">Date</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ fmtDate(sale.sold_at) }}</td></tr>
+                      <tr><td style="white-space:nowrap; padding-right:2px;">Time</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ formatTime(sale.sold_at) }}</td></tr>
+                    </table>
+                  </td>
+                  <td style="padding:3px 5px; vertical-align:top;">
+                    <table style="border-collapse:collapse; font-size:inherit;">
+                      <tr><td style="font-weight:bold; white-space:nowrap; padding-right:2px;">Customer</td><td style="padding:0 3px;">:</td><td style="font-weight:bold;">{{ sale.customer?.name ?? 'Walk-in' }}</td></tr>
+                      <tr><td style="white-space:nowrap; padding-right:2px;">Phone</td><td style="padding:0 3px;">:</td><td><span v-for="(p, i) in (sale.customer?.phone ?? '—').split(',')" :key="i" style="display:block;">{{ p.trim() }}</span></td></tr>
+                      <tr v-if="sale.customer?.vehicle_number"><td style="white-space:nowrap; padding-right:2px;">Vehicle</td><td style="padding:0 3px;">:</td><td>{{ sale.customer.vehicle_number }}</td></tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
 
               <!-- ITEMS — price is editable on screen -->
-              <div style="font-size:10px;">
-                <div style="border-bottom:1px solid #333; padding-bottom:3px; margin-bottom:3px;">
-                  <div style="display:flex; font-weight:bold;">
-                    <span style="flex:1;">Item</span>
-                    <span style="width:28px; text-align:center;">Qty</span>
-                    <span style="width:72px; text-align:right;">Price</span>
-                    <span style="width:60px; text-align:right;">Total</span>
-                  </div>
-                </div>
-                <div v-for="item in billItems" :key="item.id" style="margin-bottom:6px;">
-                  <div style="font-weight:bold; word-break:break-word; margin-bottom:2px;">
-                    {{ item.description }}
-                  </div>
-                  <div style="display:flex; align-items:center; color:#333;">
-                    <span style="flex:1;"></span>
-                    <span style="width:28px; text-align:center;">{{ item.quantity }}</span>
-                    <span style="width:72px; text-align:right;" class="no-print">
-                      <input v-model.number="item.bill_price" type="number" min="0" step="1"
-                        style="width:68px; text-align:right; border:1px solid #d1d5db; border-radius:3px; padding:1px 3px; font-family:inherit; font-size:inherit;" />
-                    </span>
-                    <span style="width:72px; text-align:right;" class="print-only">{{ lkrInt(item.bill_price) }}</span>
-                    <span style="width:60px; text-align:right; font-weight:bold;">{{ lkrInt(item.bill_price * item.quantity) }}</span>
-                  </div>
+              <table style="width:100%; font-size:10px; border-collapse:collapse; margin-bottom:4px; border:1px solid #333; border-top:none; border-bottom:1px dotted #333;">
+                <thead>
+                  <tr style="border-bottom:1px solid #333;">
+                    <th style="text-align:center; padding:3px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
+                    <th style="text-align:center; padding:3px 2px; font-weight:bold; border-right:1px solid #333;">Description</th>
+                    <th style="text-align:center; padding:3px 2px; width:26px; font-weight:bold; border-right:1px solid #333;">Qty</th>
+                    <th style="text-align:center; padding:3px 2px; width:66px; font-weight:bold; line-height:1.2; border-right:1px solid #333;">Unit Price<br/>(Rs.)</th>
+                    <th style="text-align:center; padding:3px 2px; width:60px; font-weight:bold; line-height:1.2;">Amount<br/>(Rs.)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(item, idx) in billItems" :key="item.id" :style="idx < billItems.length - 1 ? 'border-bottom:1px solid #ccc' : ''">
+                    <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ idx + 1 }}</td>
+                    <td style="text-align:center; padding:3px 2px; word-break:break-word; border-right:1px solid #ccc; vertical-align:middle;">{{ item.description }}</td>
+                    <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ item.quantity }}</td>
+                    <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">
+                      <span class="no-print">
+                        <input v-model.number="item.bill_price" type="number" min="0" step="1"
+                          style="width:62px; text-align:right; border:1px solid #d1d5db; border-radius:3px; padding:1px 3px; font-family:inherit; font-size:inherit;" />
+                      </span>
+                      <span class="print-only">{{ lkrInt(item.bill_price) }}</span>
+                    </td>
+                    <td style="text-align:center; padding:3px 2px; vertical-align:middle; font-weight:bold;">{{ lkrInt(item.bill_price * item.quantity) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <!-- TOTALS -->
+              <div style="font-size:10px; border-top:1px dashed #333; padding-top:4px;">
+                <div style="display:flex; justify-content:flex-end; margin-top:2px;">
+                  <span class="net-total-box" style="display:inline-flex; gap:4px; padding:3px 8px; background:#111; color:#fff; font-weight:900; font-size:12px;">
+                    <span>Net Total</span><span>: Rs.</span><span style="min-width:68px; text-align:right;">{{ lkrInt(billTotal) }}</span>
+                  </span>
                 </div>
               </div>
 
-              <hr class="receipt-divider-solid" />
-              <hr class="receipt-divider-double" />
-
-              <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:bold; margin:4px 0;">
-                <span>TOTAL</span><span>LKR {{ lkrInt(billTotal) }}</span>
-              </div>
-
-              <hr class="receipt-divider" />
-
-              <div style="font-size:11px;">
-                <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-                  <span>Paid</span><span>LKR {{ lkrInt(billTotal) }}</span>
-                </div>
-                <div v-if="Number(sale.amount_paid) > Number(sale.total)" style="display:flex; justify-content:space-between; font-weight:bold;">
-                  <span>Change</span><span>LKR {{ lkrInt(Number(sale.amount_paid) - Number(sale.total)) }}</span>
-                </div>
-                <div v-if="Number(sale.amount_paid) < Number(sale.total)" style="display:flex; justify-content:space-between; font-weight:bold;">
-                  <span>Balance Due</span><span>LKR {{ lkrInt(Number(sale.total) - Number(sale.amount_paid)) }}</span>
-                </div>
+              <div style="font-size:10px; margin-top:4px; border-top:1px solid #333; border-bottom:1px dotted #333; padding:3px 5px;">
+                <table style="border-collapse:collapse; font-size:inherit; width:100%;">
+                  <tr>
+                    <td style="white-space:nowrap; padding-right:2px; font-weight:bold;">Payment Method</td>
+                    <td style="padding:0 3px; font-weight:bold;">:</td>
+                    <td style="font-weight:bold; text-transform:capitalize;">{{ sale.payment_method?.replace('_',' ') }}</td>
+                  </tr>
+                  <tr>
+                    <td style="white-space:nowrap; padding-right:2px;">Received</td>
+                    <td style="padding:0 3px;">:</td>
+                    <td>Rs. {{ lkrInt(billTotal) }}</td>
+                  </tr>
+                  <tr>
+                    <td style="white-space:nowrap; padding-right:2px;">Balance</td>
+                    <td style="padding:0 3px;">:</td>
+                    <td v-if="Number(sale.amount_paid) >= Number(sale.total)">Rs. {{ lkrInt(Number(sale.amount_paid) - Number(sale.total)) }}</td>
+                    <td v-else style="font-weight:bold; color:#b91c1c;">Rs. {{ lkrInt(Number(sale.total) - Number(sale.amount_paid)) }} Due</td>
+                  </tr>
+                </table>
               </div>
 
               <div v-if="sale.notes" style="margin-top:6px; font-size:9px; color:#555;">
@@ -352,8 +355,8 @@
                 Note: {{ sale.notes }}
               </div>
 
-              <hr class="receipt-divider" />
-
+              <img v-if="shop.footer_logo_url" :src="shop.footer_logo_url" alt="footer logo"
+                style="width:100%; max-height:60px; object-fit:contain; display:block; margin:4px auto 2px;" />
               <div style="text-align:center; font-size:10px; line-height:1.6;">
                 <div style="font-weight:bold;">*** Thank You! Come Again ***</div>
               </div>
@@ -575,7 +578,7 @@ const sale            = ref(null)
 const loading         = ref(true)
 const qrDataUrl       = ref('')
 const { printing, printElement } = usePrint()
-const appName         = import.meta.env.VITE_APP_NAME ?? 'Siril Motors'
+const appName         = import.meta.env.VITE_APP_NAME ?? 'LUMAC'
 const preferredPrinter = import.meta.env.VITE_THERMAL_PRINTER ?? ''
 const directPrinting  = ref(false)
 const directPrintError = ref('')
@@ -630,7 +633,7 @@ function openReturnModal() {
     unit_price:   i.our_price || i.unit_price,
     max_qty:      i.quantity,
     return_qty:   1,
-    included:     false,
+    included:     true,
   }))
   returnForm.value = { reason: '', refund_method: 'cash' }
   returnError.value   = ''
@@ -733,7 +736,7 @@ async function submitSettle() {
   }
 }
 
-const shop = ref({ shop_name: '', address: '', phone: '', br_number: '', logo_url: '' })
+const shop = ref({ shop_name: '', address: '', phone: '', br_number: '', logo_url: '', footer_logo_url: '' })
 
 // ── Editable Customer Bill items ─────────────────────────────────────────────
 const billItems   = ref([])
@@ -820,7 +823,7 @@ function buildDirectPrintHtml() {
 <style>
   html,body{margin:0;padding:0;background:#fff;}
   .receipt-paper{width:80mm;max-width:80mm;margin:0;padding:3mm 4mm;box-sizing:border-box;
-    font-family:'Courier New',Courier,monospace;font-size:11pt;line-height:1.45;color:#000;background:#fff;}
+    font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.45;color:#000;background:#fff;}
   .receipt-divider{border:none;border-top:1px dashed #aaa;margin:6px 0;}
   .receipt-divider-solid{border:none;border-top:1px solid #555;margin:6px 0;}
   .receipt-divider-double{border:none;border-top:3px double #333;margin:6px 0;}
@@ -926,7 +929,7 @@ onMounted(async () => {
   background: #fff;
   box-shadow: 0 0 0 1px #e5e7eb, 0 4px 24px rgba(0,0,0,0.08);
   border-radius: 4px;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 17px;
   font-weight: 600;
   line-height: 1.5;
@@ -944,7 +947,7 @@ onMounted(async () => {
   background: #fff;
   box-shadow: 0 0 0 1px #e5e7eb, 0 4px 24px rgba(0,0,0,0.08);
   border-radius: 4px;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 17px;
   font-weight: 600;
   line-height: 1.5;
@@ -971,13 +974,16 @@ onMounted(async () => {
 
   /* shared POS print styles — apply to whichever wrapper is shown */
   #receipt-wrapper { position:static !important; width:80mm !important; padding:0 !important; margin:0 !important; overflow:visible !important; }
-  .receipt-paper { width:80mm !important; max-width:80mm !important; margin:0 !important; padding:3mm 8mm 3mm 4mm !important; box-shadow:none !important; border-radius:0 !important; font-size:16pt !important; font-weight:600 !important; font-family:'Courier New',Courier,monospace !important; color:#000 !important; background:#fff !important; }
+  .receipt-paper { width:80mm !important; max-width:80mm !important; margin:0 !important; padding:3mm 8mm 3mm 4mm !important; box-shadow:none !important; border-radius:0 !important; font-size:16pt !important; font-weight:600 !important; font-family:Arial,Helvetica,sans-serif !important; color:#000 !important; background:#fff !important; }
   #receipt-wrapper * { color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:transparent !important; }
-
+  #receipt-wrapper .net-total-box,
+  #receipt-wrapper .net-total-box * { background:#111 !important; color:#fff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 
   /* customer bill — same 80mm rules as POS receipt */
   #customer-bill-wrapper { position:static !important; width:80mm !important; padding:0 !important; margin:0 !important; overflow:visible !important; }
-  .bill-paper { width:80mm !important; max-width:80mm !important; margin:0 !important; padding:3mm 8mm 3mm 4mm !important; box-shadow:none !important; border-radius:0 !important; font-size:16pt !important; font-weight:600 !important; font-family:'Courier New',Courier,monospace !important; color:#000 !important; background:#fff !important; }
+  .bill-paper { width:80mm !important; max-width:80mm !important; margin:0 !important; padding:3mm 8mm 3mm 4mm !important; box-shadow:none !important; border-radius:0 !important; font-size:16pt !important; font-weight:600 !important; font-family:Arial,Helvetica,sans-serif !important; color:#000 !important; background:#fff !important; }
   #customer-bill-wrapper * { color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:transparent !important; }
+  #customer-bill-wrapper .net-total-box,
+  #customer-bill-wrapper .net-total-box * { background:#111 !important; color:#fff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
 </style>
