@@ -155,7 +155,7 @@
             <thead>
               <tr style="border-bottom:1px solid #333;">
                 <th style="text-align:center; padding:3px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
-                <th style="text-align:center; padding:3px 2px; font-weight:bold; border-right:1px solid #333;">Description</th>
+                <th style="text-align:left; padding:3px 2px; font-weight:bold; border-right:1px solid #333;">Description</th>
                 <th style="text-align:center; padding:3px 2px; width:26px; font-weight:bold; border-right:1px solid #333;">Qty</th>
                 <th style="text-align:center; padding:3px 2px; width:60px; font-weight:bold; line-height:1.2; border-right:1px solid #333;">Price<br/>(Rs.)</th>
                 <th style="text-align:center; padding:3px 2px; width:60px; font-weight:bold; line-height:1.2;">Amount<br/>(Rs.)</th>
@@ -164,7 +164,7 @@
             <tbody>
               <tr v-for="(item, idx) in sale.items" :key="item.id" :style="idx < sale.items.length - 1 ? 'border-bottom:1px solid #ccc' : ''">
                 <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ idx + 1 }}</td>
-                <td style="text-align:center; padding:3px 2px; word-break:break-word; border-right:1px solid #ccc; vertical-align:middle;">
+                <td style="text-align:left; padding:3px 2px; word-break:break-word; border-right:1px solid #ccc; vertical-align:middle;">
                   {{ item.description || item.product?.name || 'Item' }}
                   <div v-if="Number(item.discount) > 0" style="font-size:10px; color:#555;">Disc: -{{ lkr(item.discount) }}</div>
                 </td>
@@ -297,7 +297,7 @@
                 <thead>
                   <tr style="border-bottom:1px solid #333;">
                     <th style="text-align:center; padding:3px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
-                    <th style="text-align:center; padding:3px 2px; font-weight:bold; border-right:1px solid #333;">Description</th>
+                    <th style="text-align:left; padding:3px 2px; font-weight:bold; border-right:1px solid #333;">Description</th>
                     <th style="text-align:center; padding:3px 2px; width:26px; font-weight:bold; border-right:1px solid #333;">Qty</th>
                     <th style="text-align:center; padding:3px 2px; width:66px; font-weight:bold; line-height:1.2; border-right:1px solid #333;">Unit Price<br/>(Rs.)</th>
                     <th style="text-align:center; padding:3px 2px; width:60px; font-weight:bold; line-height:1.2;">Amount<br/>(Rs.)</th>
@@ -306,7 +306,7 @@
                 <tbody>
                   <tr v-for="(item, idx) in billItems" :key="item.id" :style="idx < billItems.length - 1 ? 'border-bottom:1px solid #ccc' : ''">
                     <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ idx + 1 }}</td>
-                    <td style="text-align:center; padding:3px 2px; word-break:break-word; border-right:1px solid #ccc; vertical-align:middle;">{{ item.description }}</td>
+                    <td style="text-align:left; padding:3px 2px; word-break:break-word; border-right:1px solid #ccc; vertical-align:middle;">{{ item.description }}</td>
                     <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ item.quantity }}</td>
                     <td style="text-align:center; padding:3px 2px; vertical-align:middle; border-right:1px solid #ccc;">
                       <span class="no-print">
@@ -625,12 +625,13 @@ const returnMethods = [
 const returnTotal = computed(() =>
   returnItemRows.value.filter(i => i.included).reduce((s, i) => s + i.unit_price * i.return_qty, 0)
 )
+watch(returnItemRows, () => { returnSuccess.value = '' }, { deep: true })
 
 function openReturnModal() {
   returnItemRows.value = (sale.value?.items ?? []).map(i => ({
     sale_item_id: i.id,
     description:  i.description || i.product?.name || 'Item',
-    unit_price:   i.our_price || i.unit_price,
+    unit_price:   Number(i.our_price || i.product?.selling_price || i.unit_price || 0),
     max_qty:      i.quantity,
     return_qty:   1,
     included:     true,
