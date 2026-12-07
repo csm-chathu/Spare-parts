@@ -133,12 +133,12 @@ function labelHtml() {
   const p1   = (mid > 0 ? raw.slice(0, mid) : raw).replace(/</g, '&lt;')
   const p2   = (mid > 0 ? raw.slice(mid + 1) : '').replace(/</g, '&lt;')
   const shopHtml = raw ? `<div class="shop-name"><span class="shop-line">${p1}</span>${p2 ? `<span class="shop-line">${p2}</span>` : ''}</div>` : ''
-  return `<div class="label">${shopHtml}<div class="label-main">
+  return `<div class="label"><div class="label-main">
     <div class="name" style="font-size:${fs}">${safeName}</div>
     ${bar}
     <div class="sku">${safeBv}</div>
     ${opts.price ? `<div class="price">LKR ${price}</div>` : ''}
-  </div></div>`
+  </div>${shopHtml}</div>`
 }
 
 function pageHtml(body, count = 1) {
@@ -156,10 +156,10 @@ function pageHtml(body, count = 1) {
     *{box-sizing:border-box;margin:0;padding:0;}
     html,body{width:${pageW};margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
     .row{display:flex;gap:0;width:${pageW};height:${lh};page-break-after:always;break-after:page;}
-    .label{width:${lw};height:${lh};padding:0 0 0 1mm;display:flex;flex-direction:row;overflow:visible;box-sizing:border-box;}
+    .label{width:${lw};height:${lh};padding:0;display:flex;flex-direction:row;overflow:visible;box-sizing:border-box;}
     ${twoUp ? '' : '.label{page-break-after:always;break-after:page;}'}
-    .label-main{flex:1;min-width:0;padding:1.5mm 1mm 1mm 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;transform:scale(0.95);transform-origin:center center;}
-    .shop-name{display:flex;flex-direction:row;align-items:center;justify-content:center;flex-shrink:0;gap:0;padding:0;overflow:visible;}
+    .label-main{flex:1;min-width:0;padding:1.5mm 1mm 1mm 1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;transform:scale(0.95);transform-origin:center center;}
+    .shop-name{display:flex;flex-direction:row;align-items:center;justify-content:center;flex-shrink:0;gap:0;padding:0 0.5mm;overflow:visible;}
     .shop-line{writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);font-size:5pt;font-weight:700;letter-spacing:-0.2px;text-align:center;white-space:nowrap;overflow:visible;color:#222;line-height:1;}
     .name{font-size:${size.nameSize};font-weight:700;width:100%;text-align:center;line-height:1.2;flex-shrink:0;white-space:nowrap;overflow:hidden;}
     svg{width:100%;height:${size.barcodeH};display:block;flex-shrink:0;margin:0 auto;}
