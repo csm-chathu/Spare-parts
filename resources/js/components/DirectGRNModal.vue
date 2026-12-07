@@ -178,7 +178,8 @@
     v-if="showProductModal"
     z-class="z-[400]"
     :suppliers="refs.suppliers"
-    :default-supplier-id="lockedSupplierId ?? undefined"
+    :default-supplier-id="lockedSupplierId ?? form.supplier_id ?? undefined"
+    :grn-mode="true"
     @close="showProductModal = false"
     @saved="onProductSaved"
   />
@@ -378,14 +379,14 @@ async function openNewProduct() {
   showProductModal.value = true
 }
 
-function onProductSaved({ product }) {
+function onProductSaved({ product, grnQty }) {
   showProductModal.value = false
   // Cache so searchProducts returns it for label display
   newProductsCache[product.id] = { ...product, name: product.part_number || product.name, sub: product.name }
   items.push({
     product_id:       product.id,
     product_name:     product.name,
-    ordered_quantity: 1,
+    ordered_quantity: grnQty ?? 1,
     unit_cost:        product.purchase_price ?? 0,
     selling_price:    product.selling_price  ?? 0,
     discount_pct:     0,

@@ -179,6 +179,7 @@ const props = defineProps({
   partCategories:    { type: Array, default: () => [] },
   partBrands:        { type: Array, default: () => [] },
   qualityTypes:      { type: Array, default: () => [] },
+  grnMode:           { type: Boolean, default: false },
 })
 const emit = defineEmits(['close', 'saved'])
 
@@ -304,6 +305,10 @@ async function submit() {
     const payload = { ...form }
     idFields.forEach(f => { if (payload[f] === '') payload[f] = null })
 
+    // In GRN mode, stock is received via the GRN — save product with 0 stock
+    const grnQty = props.grnMode ? (payload.stock_quantity || 1) : undefined
+    if (props.grnMode) payload.stock_quantity = 0
+
     let savedProduct
     if (props.product) {
       const { data } = await axios.put(`/api/products/${props.product.id}`, payload)
@@ -312,7 +317,7 @@ async function submit() {
       const { data } = await axios.post('/api/products', payload)
       savedProduct = data
     }
-    emit('saved', { product: savedProduct, isNew: !props.product })
+    emit('saved', { product: savedProduct, isNew: !props.product, grnQty })
   } catch (e) {
     const errs = e.response?.data?.errors
     error.value = errs ? Object.values(errs).flat().join(', ') : (e.response?.data?.message ?? 'Error saving')
