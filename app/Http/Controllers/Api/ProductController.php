@@ -26,8 +26,10 @@ class ProductController extends Controller
             ->when(!$user->isAdmin(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when(request('search'), fn($q, $s) => $q->where(function ($inner) use ($s) {
                 $inner->whereRaw('MATCH(name, part_number) AGAINST(? IN BOOLEAN MODE)', ["$s*"])
-                    ->orWhere('sku', 'like', "$s%")
-                    ->orWhere('barcode', 'like', "$s%");
+                    ->orWhere('part_number', 'like', "%$s%")
+                    ->orWhere('name', 'like', "%$s%")
+                    ->orWhere('sku', 'like', "%$s%")
+                    ->orWhere('barcode', 'like', "%$s%");
             }))
             ->when(request('part_category_id'), fn($q, $c) => $q->where('part_category_id', $c))
             ->when(request('vehicle_type_id'),  fn($q, $v) => $q->where('vehicle_type_id', $v))

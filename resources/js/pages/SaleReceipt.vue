@@ -162,9 +162,9 @@
               <tr style="border-bottom:1px solid #333;">
                 <th style="text-align:center; padding:2px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
                 <th style="text-align:left; padding:2px 2px; font-weight:bold; border-right:1px solid #333;">Description</th>
-                <th style="text-align:center; padding:2px 2px; width:26px; font-weight:bold; border-right:1px solid #333;">Qty</th>
-                <th style="text-align:center; padding:2px 2px; width:60px; font-weight:bold; line-height:1.2; border-right:1px solid #333;">Price<br/>(Rs.)</th>
-                <th style="text-align:center; padding:2px 2px; width:60px; font-weight:bold; line-height:1.2;">Amount<br/>(Rs.)</th>
+                <th style="text-align:center; padding:2px 2px; width:22px; font-weight:bold; border-right:1px solid #333;">Qty</th>
+                <th style="text-align:center; padding:2px 2px; width:56px; font-weight:bold; line-height:1.2; border-right:1px solid #333;">Sell.<br/>(Rs.)</th>
+                <th style="text-align:center; padding:2px 2px; width:56px; font-weight:bold; line-height:1.2;">Our<br/>(Rs.)</th>
               </tr>
             </thead>
             <tbody>
@@ -175,8 +175,8 @@
                   <div v-if="Number(item.discount) > 0" style="font-size:10px; color:#555;">Disc: -{{ lkr(item.discount) }}</div>
                 </td>
                 <td style="text-align:center; padding:2px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ item.quantity }}</td>
-                <td style="text-align:center; padding:2px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ lkrInt(item.our_price || item.unit_price) }}</td>
-                <td style="text-align:center; padding:2px 2px; vertical-align:middle; font-weight:bold;">{{ lkrInt(item.total) }}</td>
+                <td style="text-align:center; padding:2px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ lkrInt(item.unit_price * item.quantity) }}</td>
+                <td style="text-align:center; padding:2px 2px; vertical-align:middle; font-weight:bold;">{{ item.our_price ? lkrInt(item.our_price * item.quantity) : lkrInt(item.unit_price * item.quantity) }}</td>
               </tr>
             </tbody>
           </table>

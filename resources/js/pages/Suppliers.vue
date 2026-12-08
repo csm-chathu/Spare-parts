@@ -3,12 +3,18 @@
     <div class="flex items-center justify-between">
       <input v-model="search" type="search" placeholder="Search suppliers…" class="form-input w-64" @input="debouncedFetch" />
       <div class="flex items-center gap-3">
-        <button v-if="holdInfo" @click="openHeldGRN" type="button"
-          class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100 transition-colors">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9V5a1 1 0 00-1-1H6a1 1 0 00-1 1v14a1 1 0 001 1h3a1 1 0 001-1v-4m4-10v14m0 0h3a1 1 0 001-1V5a1 1 0 00-1-1h-3a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg>
-          Held GRN
-          <span v-if="holdInfo.supplierName" class="font-normal text-amber-600 text-xs">({{ holdInfo.supplierName }})</span>
-        </button>
+        <div v-if="holdInfo" class="flex items-center rounded-lg border border-amber-300 overflow-hidden">
+          <button @click="openHeldGRN" type="button"
+            class="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9V5a1 1 0 00-1-1H6a1 1 0 00-1 1v14a1 1 0 001 1h3a1 1 0 001-1v-4m4-10v14m0 0h3a1 1 0 001-1V5a1 1 0 00-1-1h-3a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg>
+            Held GRN
+            <span v-if="holdInfo.supplierName" class="font-normal text-amber-600 text-xs">({{ holdInfo.supplierName }})</span>
+          </button>
+          <button @click="clearHeldGRN" type="button" title="Clear held GRN"
+            class="flex items-center gap-1 px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 border-l border-amber-300 transition-colors text-xs font-semibold leading-none">
+            ✕ Clear
+          </button>
+        </div>
         <button @click="openCreate" class="btn-primary flex items-center gap-2">
           <PlusIcon class="w-4 h-4" /> Add Supplier
         </button>
@@ -332,6 +338,12 @@ function openHeldGRN() {
   grn.supplierName    = holdInfo.value.supplierName
   grn.autoRestoreHold = true
   grn.open            = true
+}
+
+function clearHeldGRN() {
+  if (!holdInfo.value) return
+  localStorage.removeItem(holdInfo.value.key)
+  holdInfo.value = null
 }
 
 let debounceTimer        = null

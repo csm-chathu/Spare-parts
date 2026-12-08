@@ -20,8 +20,14 @@
             <input type="checkbox" v-model="opts.twoUp" @change="refresh" class="accent-blue-600" /> 2-up
           </label>
           <div v-if="opts.twoUp" class="flex items-center gap-2">
-            <label class="text-gray-500 text-xs font-medium">Gap (mm)</label>
+            <label class="text-gray-500 text-xs font-medium">Col Gap (mm)</label>
             <input type="number" v-model.number="opts.gap" @change="refresh" min="0" max="20" step="1"
+              class="w-14 border border-gray-300 rounded px-2 py-1 text-xs text-center focus:outline-none focus:ring-1 focus:ring-blue-300
+                     [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-gray-500 text-xs font-medium">Row Gap (mm)</label>
+            <input type="number" v-model.number="opts.rowGap" @change="refresh" min="0" max="10" step="0.5"
               class="w-14 border border-gray-300 rounded px-2 py-1 text-xs text-center focus:outline-none focus:ring-1 focus:ring-blue-300
                      [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
           </div>
@@ -93,8 +99,8 @@ const LABEL_SIZES = [
 
 const OPTS_KEY = 'barcode_print_opts'
 function loadOpts() {
-  try { return { labelSize: '40×20mm', twoUp: false, gap: 0, price: true, ...JSON.parse(localStorage.getItem(OPTS_KEY) || '{}') } }
-  catch { return { labelSize: '40×20mm', twoUp: false, gap: 0, price: true } }
+  try { return { labelSize: '40×20mm', twoUp: false, gap: 0, rowGap: 1, price: true, ...JSON.parse(localStorage.getItem(OPTS_KEY) || '{}') } }
+  catch { return { labelSize: '40×20mm', twoUp: false, gap: 0, rowGap: 1, price: true } }
 }
 
 const opts        = reactive(loadOpts())
@@ -108,7 +114,7 @@ const currentSize    = computed(() => LABEL_SIZES.find(s => s.label === opts.lab
 const previewWidth   = computed(() => opts.twoUp ? `calc(${currentSize.value.w} * 2 + ${opts.gap ?? 0}mm)` : currentSize.value.w)
 const previewHeight  = computed(() => currentSize.value.h)
 
-function saveOpts() { localStorage.setItem(OPTS_KEY, JSON.stringify({ labelSize: opts.labelSize, twoUp: opts.twoUp, gap: opts.gap, price: opts.price })) }
+function saveOpts() { localStorage.setItem(OPTS_KEY, JSON.stringify({ labelSize: opts.labelSize, twoUp: opts.twoUp, gap: opts.gap, rowGap: opts.rowGap, price: opts.price })) }
 
 function barcodeSvg(value) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -144,23 +150,25 @@ function labelHtml() {
 function pageHtml(body, count = 1) {
   const size = currentSize.value
   const lw = size.w, lh = size.h
-  const twoUp = opts.twoUp
-  const gap   = twoUp ? (opts.gap ?? 0) : 0
-  const pageW = twoUp ? `calc(${lw} * 2 + ${gap}mm)` : lw
+  const twoUp  = opts.twoUp
+  const gap    = twoUp ? (opts.gap ?? 0) : 0
+  const rowGap = opts.rowGap ?? 2
+  const pageW  = twoUp ? `calc(${lw} * 2 + ${gap}mm)` : lw
+  const pageH  = `calc(${lh} + ${rowGap}mm)`
   const gapHtml = gap > 0 ? `<div style="width:${gap}mm;height:${lh};flex-shrink:0;"></div>` : ''
   const bodyHtml = twoUp
     ? Array(count).fill(`<div class="row">${body}${gapHtml}${body}</div>`).join('')
     : Array(count).fill(body).join('')
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-    @page{size:${pageW} ${lh};margin:0;}
+    @page{size:${pageW} ${pageH};margin:0;}
     *{box-sizing:border-box;margin:0;padding:0;}
     html,body{width:${pageW};margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
     .row{display:flex;gap:0;width:${pageW};height:${lh};page-break-after:always;break-after:page;}
     .label{width:${lw};height:${lh};padding:0;display:flex;flex-direction:row;overflow:visible;box-sizing:border-box;}
     ${twoUp ? '' : '.label{page-break-after:always;break-after:page;}'}
     .label-main{flex:1;min-width:0;padding:1.5mm 1mm 1mm 1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;transform:scale(0.95);transform-origin:center center;}
-    .shop-name{display:flex;flex-direction:row;align-items:center;justify-content:center;flex-shrink:0;gap:0;padding:0 0.5mm;overflow:visible;}
-    .shop-line{writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);font-size:5pt;font-weight:700;letter-spacing:-0.2px;text-align:center;white-space:nowrap;overflow:visible;color:#222;line-height:1;}
+    .shop-name{display:flex;flex-direction:row;align-items:center;justify-content:center;flex-shrink:0;gap:0;width:5mm;overflow:hidden;padding:0;}
+    .shop-line{writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);font-size:5pt;font-weight:700;letter-spacing:-0.2px;text-align:center;white-space:nowrap;overflow:hidden;color:#222;line-height:1;}
     .name{font-size:${size.nameSize};font-weight:700;width:100%;text-align:center;line-height:1.2;flex-shrink:0;white-space:nowrap;overflow:hidden;}
     svg{width:100%;height:${size.barcodeH};display:block;flex-shrink:0;margin:0 auto;}
     .sku{font-size:6pt;font-weight:700;letter-spacing:0.3px;text-align:center;margin-top:0.2mm;line-height:1;}

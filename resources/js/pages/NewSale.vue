@@ -33,8 +33,8 @@
               :class="idx === newItemDdIndex ? 'bg-blue-100 text-blue-800' : 'hover:bg-blue-50 text-gray-700'"
               @mousedown.prevent="pickNewItemProduct(p)" @mousemove="newItemDdIndex = idx">
               <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold truncate">{{ p.part_number || p.name }}</p>
-                <p class="text-[11px] text-gray-400">{{ p.name }} · Stock: {{ p.stock_quantity }}</p>
+                <p class="text-sm font-semibold truncate">{{ p.name }}</p>
+                <p class="text-[11px] text-gray-400">{{ p.part_number || p.sku }} · Stock: {{ p.stock_quantity }}</p>
               </div>
               <span class="font-bold text-blue-700 text-sm shrink-0">LKR {{ Number(p.selling_price).toLocaleString() }}</span>
             </button>
@@ -57,6 +57,17 @@
         class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shrink-0 transition-colors">
         <BoltIcon class="w-4 h-4" /> Quick Sale
       </button>
+    </div>
+
+    <!-- ── Draft edit banner ── -->
+    <div v-if="editId" class="flex items-center gap-3 px-4 py-2 bg-yellow-50 border-b border-yellow-200 shrink-0">
+      <router-link to="/sales" class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800">
+        <ChevronLeftIcon class="w-3.5 h-3.5" /> Back to Sales
+      </router-link>
+      <span class="text-gray-300">/</span>
+      <span class="text-xs font-bold bg-yellow-400 text-yellow-900 px-2 py-0.5 rounded uppercase tracking-wide">Draft</span>
+      <span class="text-sm font-semibold text-gray-700">{{ draftInvoiceNumber }}</span>
+      <span class="ml-auto text-xs text-yellow-700">Stock is not deducted until you finalize</span>
     </div>
 
     <!-- ── Quick Sale modal ── -->
@@ -812,7 +823,7 @@
 <script setup>
 defineOptions({ name: 'NewSale' })
 import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import axios from 'axios'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import {
@@ -825,6 +836,9 @@ import {
 } from '@heroicons/vue/24/outline'
 
 const router        = useRouter()
+const route         = useRoute()
+const editId        = computed(() => route.params?.id ?? null)
+const draftInvoiceNumber = ref('')
 
 const customers     = ref([])
 const customerOptions = computed(() =>
@@ -1417,7 +1431,7 @@ function applyTax() {
 async function submit(asDraft = false) {
   saving.value = true; error.value = ''
   try {
-    const { data } = await axios.post('/api/sales', {
+    const payload = {
       customer_id:    form.customer_id || null,
       payment_method: form.payment_method,
       payment_status: form.payment_status,
@@ -1439,9 +1453,20 @@ async function submit(asDraft = false) {
         our_price:   i.our_price   || null,
         discount:    i.discount,
       })),
-    })
-    clearCart()
-    router.push(`/sales/${data.id}`)
+    }
+    if (editId.value) {
+      await axios.put(`/api/sales/${editId.value}`, payload)
+      if (asDraft) {
+        router.push('/sales')
+      } else {
+        const { data } = await axios.post(`/api/sales/${editId.value}/finalize`)
+        router.push(`/sales/${data.id}`)
+      }
+    } else {
+      const { data } = await axios.post('/api/sales', payload)
+      clearCart()
+      router.push(`/sales/${data.id}`)
+    }
   } catch (e) {
     error.value = e.response?.data?.message
       ?? Object.values(e.response?.data?.errors ?? {}).flat().join(', ')
@@ -1510,10 +1535,40 @@ onMounted(async () => {
   customers.value = c.data
   taxes.value     = t.data.filter(x => x.is_active)
 
-  const restored = restoreCart()
-  if (restored) {
-    cartRestored.value = true
-    setTimeout(() => { cartRestored.value = false }, 4000)
+  if (editId.value) {
+    try {
+      const { data: s } = await axios.get(`/api/sales/${editId.value}`)
+      if (!s.is_draft) { router.replace(`/sales/${s.id}`); return }
+      draftInvoiceNumber.value = s.invoice_number
+      form.customer_id    = s.customer_id ?? ''
+      form.payment_method = s.payment_method ?? 'cash'
+      form.payment_status = s.payment_status ?? 'pending'
+      form.discount       = Number(s.discount) || 0
+      form.amount_paid    = Number(s.amount_paid) || 0
+      form.notes          = s.notes ?? ''
+      form.items = (s.items ?? []).map(si => {
+        const effectivePrice = Number(si.our_price) || Number(si.unit_price)
+        return {
+          type:        'part',
+          description: si.description || si.product?.name || '',
+          product_id:  si.product_id,
+          product_ref: si.product ?? null,
+          quantity:    si.quantity,
+          unit_price:  Number(si.unit_price),
+          our_price:   Number(si.our_price) || 0,
+          discount:    Number(si.discount) || 0,
+          _lineTotal:  (effectivePrice * si.quantity) - (Number(si.discount) || 0),
+        }
+      })
+      recalc()
+      amountPaidDisplay.value = formatAmountPaid(form.amount_paid)
+    } catch { router.replace('/sales') }
+  } else {
+    const restored = restoreCart()
+    if (restored) {
+      cartRestored.value = true
+      setTimeout(() => { cartRestored.value = false }, 4000)
+    }
   }
 
   window.addEventListener('keydown', onKeyShortcut)

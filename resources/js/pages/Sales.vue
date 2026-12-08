@@ -301,6 +301,20 @@
       </div>
     </div>
   </div>
+
+  <!-- Confirm modal -->
+  <Teleport to="body">
+    <div v-if="confirmModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6">
+        <h3 class="text-base font-bold text-gray-800 mb-2">{{ confirmTitle }}</h3>
+        <p class="text-sm text-gray-600 mb-6">{{ confirmMessage }}</p>
+        <div class="flex justify-end gap-3">
+          <button @click="confirmModal = false" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold">Cancel</button>
+          <button @click="doConfirm" class="px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold transition-colors">OK</button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
@@ -366,6 +380,21 @@ const settleSale   = ref(null)
 const settleForm   = ref({ payment_method: 'cash', amount_received: 0, notes: '' })
 const settleError  = ref('')
 const settling     = ref(false)
+
+const confirmModal   = ref(false)
+const confirmTitle   = ref('')
+const confirmMessage = ref('')
+const confirmAction  = ref(null)
+function askConfirm(title, message, action) {
+  confirmTitle.value   = title
+  confirmMessage.value = message
+  confirmAction.value  = action
+  confirmModal.value   = true
+}
+function doConfirm() {
+  confirmModal.value = false
+  confirmAction.value?.()
+}
 
 watch([search, dateFrom, dateTo, statusFilter, typeFilter], saveSalesFilters)
 
@@ -509,23 +538,29 @@ async function submitSettle() {
   }
 }
 
-async function finalizeDraft(s) {
-  if (!confirm(`Finalize draft ${s.invoice_number}?\nThis will deduct stock and post to the general ledger.`)) return
-  try {
-    await axios.post(`/api/sales/${s.id}/finalize`)
-    fetchData()
-  } catch (e) {
-    alert(e.response?.data?.message ?? 'Failed to finalize draft.')
-  }
+function finalizeDraft(s) {
+  askConfirm(
+    'Finalize Draft',
+    `Finalize ${s.invoice_number}? This will deduct stock and post to the general ledger.`,
+    async () => {
+      try {
+        await axios.post(`/api/sales/${s.id}/finalize`)
+        fetchData()
+      } catch (e) {
+        alert(e.response?.data?.message ?? 'Failed to finalize draft.')
+      }
+    }
+  )
 }
 
-async function del(s) {
+function del(s) {
   const msg = s.is_draft
     ? `Delete draft ${s.invoice_number}? This action cannot be undone.`
-    : `Delete invoice ${s.invoice_number}?\nThis will restore stock. This action cannot be undone.`
-  if (!confirm(msg)) return
-  await axios.delete(`/api/sales/${s.id}`)
-  fetchData()
+    : `Delete invoice ${s.invoice_number}? This will restore stock. This action cannot be undone.`
+  askConfirm('Confirm Delete', msg, async () => {
+    await axios.delete(`/api/sales/${s.id}`)
+    fetchData()
+  })
 }
 
 onMounted(() => {
