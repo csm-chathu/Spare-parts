@@ -163,8 +163,8 @@
                 <th style="text-align:center; padding:2px 2px; width:20px; font-weight:bold; border-right:1px solid #333;">No.</th>
                 <th style="text-align:left; padding:2px 2px; font-weight:bold; border-right:1px solid #333;">Description</th>
                 <th style="text-align:center; padding:2px 2px; width:22px; font-weight:bold; border-right:1px solid #333;">Qty</th>
-                <th style="text-align:center; padding:2px 2px; width:56px; font-weight:bold; line-height:1.2; border-right:1px solid #333;">Sell.<br/>(Rs.)</th>
-                <th style="text-align:center; padding:2px 2px; width:56px; font-weight:bold; line-height:1.2;">Our<br/>(Rs.)</th>
+                <th style="text-align:center; padding:2px 2px; width:56px; font-weight:bold; line-height:1.2; border-right:1px solid #333;">Selling<br/>Price</th>
+                <th style="text-align:center; padding:2px 2px; width:56px; font-weight:bold; line-height:1.2;">Our<br/>Price</th>
               </tr>
             </thead>
             <tbody>
