@@ -65,9 +65,9 @@
         <ChevronLeftIcon class="w-3.5 h-3.5" /> Back to Sales
       </router-link>
       <span class="text-gray-300">/</span>
-      <span class="text-xs font-bold bg-yellow-400 text-yellow-900 px-2 py-0.5 rounded uppercase tracking-wide">Draft</span>
+      <span class="text-xs font-bold bg-yellow-400 text-yellow-900 px-2 py-0.5 rounded uppercase tracking-wide">{{ editingFinal ? 'Editing sale' : 'Draft' }}</span>
       <span class="text-sm font-semibold text-gray-700">{{ draftInvoiceNumber }}</span>
-      <span class="ml-auto text-xs text-yellow-700">Stock is not deducted until you finalize</span>
+      <span class="ml-auto text-xs text-yellow-700">{{ editingFinal ? 'Saving updates stock and accounts' : 'Stock is not deducted until you finalize' }}</span>
     </div>
 
     <!-- ── Quick Sale modal ── -->
@@ -518,7 +518,7 @@
       <div class="flex-1 flex flex-col min-w-0 bg-white">
 
         <!-- Items table -->
-        <div class="flex-1 overflow-y-auto">
+        <div ref="cartListRef" class="flex-1 overflow-y-auto">
 
           <!-- Table header (always visible) -->
           <div class="flex items-center px-5 py-2.5 bg-gray-100 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase tracking-widest sticky top-0 z-10">
@@ -534,7 +534,9 @@
 
           <!-- Item rows -->
           <div v-for="(item, i) in form.items" :key="i"
-            class="flex items-center px-5 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors">
+            data-cart-row
+            class="flex items-center scroll-mt-10 px-5 py-1.5 border-b border-gray-100 transition-colors duration-1000"
+            :class="flashRows.has(item) ? 'bg-green-100' : 'hover:bg-gray-50'">
             <!-- Type badge -->
             <div class="w-16 shrink-0">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full capitalize"
@@ -545,7 +547,16 @@
             <!-- Description -->
             <div class="flex-1 min-w-0">
               <p class="font-medium text-gray-900 text-sm truncate">{{ item.description || '—' }}</p>
-              <p v-if="item.product_ref?.sku" class="text-[10px] text-gray-400">SKU: {{ item.product_ref.sku }}</p>
+              <div v-if="item.product_ref" class="flex items-center gap-2 text-[10px] text-gray-400">
+                <span v-if="item.product_ref.sku">SKU: {{ item.product_ref.sku }}</span>
+                <button type="button" @click="toggleCost(item)"
+                  :title="shownCosts.has(item) ? 'Hide cost price' : 'Show cost price'"
+                  class="p-0.5 rounded text-gray-400 hover:bg-gray-200 hover:text-gray-700 transition-colors">
+                  <EyeSlashIcon v-if="shownCosts.has(item)" class="w-3.5 h-3.5" />
+                  <EyeIcon v-else class="w-3.5 h-3.5" />
+                </button>
+                <span v-if="shownCosts.has(item)" class="text-xs font-semibold text-amber-600">Cost: LKR {{ lkr(item.product_ref.purchase_price) }}</span>
+              </div>
             </div>
             <!-- Qty -->
             <div class="w-24 shrink-0 flex items-center gap-1">
@@ -576,7 +587,7 @@
             <span class="w-28 shrink-0 text-right text-sm font-bold text-blue-700">LKR {{ lkr(item._lineTotal) }}</span>
             <!-- Delete -->
             <button @click="removeItem(i)"
-              class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-300 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0">
+              class="w-8 h-8 flex items-center justify-center rounded-lg bg-red-100 text-red-600 hover:bg-red-600 hover:text-white transition-colors shrink-0">
               <TrashIcon class="w-4 h-4" />
             </button>
           </div>
@@ -799,7 +810,7 @@
               class="flex items-center gap-2 px-6 bg-red-600 hover:bg-red-700 text-white font-bold text-sm transition-colors shrink-0">
               <TrashIcon class="w-5 h-5" /> Clear
             </button>
-            <button @click="submit(true)" :disabled="saving || !form.items.length"
+            <button v-if="!editingFinal" @click="submit(true)" :disabled="saving || !form.items.length"
               class="flex-1 flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold text-sm transition-colors">
               <DocumentTextIcon class="w-5 h-5" />
               {{ saving ? 'Saving…' : 'Save Draft' }}
@@ -809,7 +820,7 @@
               class="flex-[2] flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-40 text-white font-bold text-sm transition-colors">
               <CheckCircleIcon v-if="!saving" class="w-5 h-5" />
               <ArrowPathIcon v-else class="w-5 h-5 animate-spin" />
-              {{ saving ? 'Processing…' : 'Complete & Print' }}
+              {{ saving ? 'Processing…' : editingFinal ? 'Update Sale' : 'Complete & Print' }}
               <span class="text-xs opacity-70 font-normal">F10 / F12</span>
             </button>
           </div>
@@ -833,12 +844,14 @@ import {
   ExclamationTriangleIcon, DocumentTextIcon, QrCodeIcon,
   BanknotesIcon, CreditCardIcon, BuildingLibraryIcon, ClockIcon,
   BuildingStorefrontIcon, ChevronLeftIcon, CheckIcon,
+  EyeIcon, EyeSlashIcon,
 } from '@heroicons/vue/24/outline'
 
 const router        = useRouter()
 const route         = useRoute()
 const editId        = computed(() => route.params?.id ?? null)
 const draftInvoiceNumber = ref('')
+const editingFinal       = ref(false)
 
 const customers     = ref([])
 const customerOptions = computed(() =>
@@ -1069,12 +1082,14 @@ function browseAddToCart(p) {
   if (existing) {
     existing.quantity++
     existing._lineTotal = ((existing.our_price || existing.unit_price) * existing.quantity) - (existing.discount || 0)
+    flashRow(existing)
   } else {
     form.items.push({
       type: 'part', description: p.name, product_id: p.id, product_ref: p,
       quantity: 1, unit_price: price, our_price: ourPrice, discount: 0,
       _lineTotal: ourPrice || price,
     })
+    flashRow(form.items[form.items.length - 1])
   }
   recalc()
   browseAddedIds.value = new Set([...browseAddedIds.value, p.id])
@@ -1160,6 +1175,7 @@ function submitCustomItem() {
     discount:    customItem.discount  || 0,
     _lineTotal:  lineTotal,
   })
+  flashRow(form.items[form.items.length - 1])
   recalc()
   showCustomItemModal.value = false
 }
@@ -1300,6 +1316,7 @@ function addNewItem() {
     discount:    newItem.discount || 0,
     _lineTotal:  lineTotal,
   })
+  flashRow(form.items[form.items.length - 1])
   recalc()
   // Reset bar
   newItem.product_id  = ''
@@ -1323,6 +1340,26 @@ const form = reactive({
 
 
 function removeItem(i) { form.items.splice(i, 1); recalc() }
+
+// Newly added rows are scrolled into view, stay green for 3 seconds, then fade out
+const flashRows = ref(new Set())
+const flashTimers = new WeakMap()
+const cartListRef = ref(null)
+function flashRow(item) {
+  clearTimeout(flashTimers.get(item))
+  flashRows.value.add(item)
+  flashTimers.set(item, setTimeout(() => flashRows.value.delete(item), 3000))
+  nextTick(() => {
+    const row = cartListRef.value?.querySelectorAll('[data-cart-row]')[form.items.indexOf(item)]
+    row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+}
+
+// Cost price is hidden by default; kept outside form.items so it is not saved with the cart
+const shownCosts = ref(new Set())
+function toggleCost(item) {
+  if (!shownCosts.value.delete(item)) shownCosts.value.add(item)
+}
 
 function changeQty(i, delta) {
   const item = form.items[i]
@@ -1456,7 +1493,9 @@ async function submit(asDraft = false) {
     }
     if (editId.value) {
       await axios.put(`/api/sales/${editId.value}`, payload)
-      if (asDraft) {
+      if (editingFinal.value) {
+        router.push(`/sales/${editId.value}`)
+      } else if (asDraft) {
         router.push('/sales')
       } else {
         const { data } = await axios.post(`/api/sales/${editId.value}/finalize`)
@@ -1483,13 +1522,15 @@ function onKeyShortcut(e) {
   if (e.key === 'F5')        { e.preventDefault(); form.payment_method = 'credit'; onPaymentStatusChange() }
   if (e.key === 'Backspace') { e.preventDefault(); if (form.items.length) removeItem(form.items.length - 1) }
   if (e.key === 'F10')       { e.preventDefault(); if (!saving.value && form.items.length) submit(false) }
-  if (e.key === 'F11')       { e.preventDefault(); if (!saving.value && form.items.length) submit(true)  }
+  if (e.key === 'F11')       { e.preventDefault(); if (!saving.value && form.items.length) submit(!editingFinal.value) }
   if (e.key === 'F12')       { e.preventDefault(); if (!saving.value && form.items.length) submit(false) }
 }
 
 const CART_KEY = 'siril_pos_cart'
 
+// The saved cart belongs to New Sale only; editing an existing sale must not touch it
 function saveCart() {
+  if (editId.value) return
   try {
     localStorage.setItem(CART_KEY, JSON.stringify({
       items:          form.items,
@@ -1503,6 +1544,7 @@ function saveCart() {
 }
 
 function clearCart() {
+  if (editId.value) return
   try { localStorage.removeItem(CART_KEY) } catch {}
 }
 
@@ -1538,7 +1580,10 @@ onMounted(async () => {
   if (editId.value) {
     try {
       const { data: s } = await axios.get(`/api/sales/${editId.value}`)
-      if (!s.is_draft) { router.replace(`/sales/${s.id}`); return }
+      if (!s.is_draft && (s.sale_type === 'booking' || s.returns?.length)) { router.replace(`/sales/${s.id}`); return }
+      editingFinal.value       = !s.is_draft
+      form.tax_rate            = Number(s.tax_rate) || 0
+      form.tax                 = Number(s.tax) || 0
       draftInvoiceNumber.value = s.invoice_number
       form.customer_id    = s.customer_id ?? ''
       form.payment_method = s.payment_method ?? 'cash'
@@ -1549,7 +1594,7 @@ onMounted(async () => {
       form.items = (s.items ?? []).map(si => {
         const effectivePrice = Number(si.our_price) || Number(si.unit_price)
         return {
-          type:        'part',
+          type:        si.type || 'part',
           description: si.description || si.product?.name || '',
           product_id:  si.product_id,
           product_ref: si.product ?? null,

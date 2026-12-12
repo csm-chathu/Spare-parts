@@ -88,7 +88,10 @@
 
       <!-- Page -->
       <main class="flex-1 overflow-auto p-6">
-        <router-view />
+        <!-- keyed by route name so New Sale and Edit Sale never share one component instance -->
+        <router-view v-slot="{ Component, route: current }">
+          <component :is="Component" :key="current.name" />
+        </router-view>
       </main>
     </div>
 

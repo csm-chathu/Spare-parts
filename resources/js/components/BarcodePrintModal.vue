@@ -89,12 +89,12 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 
 const LABEL_SIZES = [
-  { label: '30×20mm', w: '30mm', h: '20mm', barcodeH: '7mm',  nameSize: '7pt' },
-  { label: '40×20mm', w: '40mm', h: '20mm', barcodeH: '8mm',  nameSize: '8pt' },
-  { label: '50×25mm', w: '50mm', h: '25mm', barcodeH: '10mm', nameSize: '8pt' },
-  { label: '50×30mm', w: '50mm', h: '30mm', barcodeH: '13mm', nameSize: '9pt' },
-  { label: '60×30mm', w: '60mm', h: '30mm', barcodeH: '13mm', nameSize: '9pt' },
-  { label: '38×25mm', w: '38mm', h: '25mm', barcodeH: '10mm', nameSize: '7pt' },
+  { label: '30×20mm', w: '30mm', h: '20mm', barcodeH: '9.5mm',  nameSize: '7pt' },
+  { label: '40×20mm', w: '40mm', h: '20mm', barcodeH: '9.5mm',  nameSize: '8pt' },
+  { label: '50×25mm', w: '50mm', h: '25mm', barcodeH: '12mm', nameSize: '8pt' },
+  { label: '50×30mm', w: '50mm', h: '30mm', barcodeH: '15mm', nameSize: '9pt' },
+  { label: '60×30mm', w: '60mm', h: '30mm', barcodeH: '15mm', nameSize: '9pt' },
+  { label: '38×25mm', w: '38mm', h: '25mm', barcodeH: '12mm', nameSize: '7pt' },
 ]
 
 const OPTS_KEY = 'barcode_print_opts'
@@ -116,11 +116,25 @@ const previewHeight  = computed(() => currentSize.value.h)
 
 function saveOpts() { localStorage.setItem(OPTS_KEY, JSON.stringify({ labelSize: opts.labelSize, twoUp: opts.twoUp, gap: opts.gap, rowGap: opts.rowGap, price: opts.price })) }
 
+// Label printers put down whole dots, so each bar is sized as an exact number of them
+const PRINTER_DPI  = 203
+const SHOP_STRIP   = 4   // mm, width of the vertical shop name
+const QUIET_BARS   = 8   // blank space needed on each side, in thin-bar widths
+
 function barcodeSvg(value) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  // width:1 gives thinner bars — better resolution on small thermal labels
-  JsBarcode(svg, String(value), { format: 'CODE128', width: 1, height: 72, margin: 0, marginLeft: 2, marginRight: 2, displayValue: false })
+  JsBarcode(svg, String(value), { format: 'CODE128', width: 1, height: 72, margin: 0, displayValue: false })
+
+  const bars      = parseFloat(svg.getAttribute('width'))   // total width in thin bars
+  const available = parseFloat(currentSize.value.w) - (shopName.value ? SHOP_STRIP : 0)
+  const dot       = 25.4 / PRINTER_DPI
+  const dots      = Math.min(3, Math.floor(available / ((bars + QUIET_BARS * 2) * dot)))
+  // Very long codes can't get 2 whole dots per bar: use all the width there is instead
+  const width     = dots >= 2 ? bars * dots * dot : available - 4
+
   svg.setAttribute('preserveAspectRatio', 'none')
+  svg.setAttribute('shape-rendering', 'crispEdges')
+  svg.setAttribute('style', `width:${width.toFixed(3)}mm`)
   return svg.outerHTML
 }
 
@@ -166,11 +180,11 @@ function pageHtml(body, count = 1) {
     .row{display:flex;gap:0;width:${pageW};height:${lh};page-break-after:always;break-after:page;}
     .label{width:${lw};height:${lh};padding:0;display:flex;flex-direction:row;overflow:visible;box-sizing:border-box;}
     ${twoUp ? '' : '.label{page-break-after:always;break-after:page;}'}
-    .label-main{flex:1;min-width:0;padding:1.5mm 1mm 1mm 1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;transform:scale(0.95);transform-origin:center center;}
-    .shop-name{display:flex;flex-direction:row;align-items:center;justify-content:center;flex-shrink:0;gap:0;width:5mm;overflow:hidden;padding:0;}
+    .label-main{flex:1;min-width:0;padding:0.8mm 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;}
+    .shop-name{display:flex;flex-direction:row;align-items:center;justify-content:center;flex-shrink:0;gap:0;width:${SHOP_STRIP}mm;overflow:hidden;padding:0;}
     .shop-line{writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);font-size:5pt;font-weight:700;letter-spacing:-0.2px;text-align:center;white-space:nowrap;overflow:hidden;color:#222;line-height:1;}
-    .name{font-size:${size.nameSize};font-weight:700;width:100%;text-align:center;line-height:1.2;flex-shrink:0;white-space:nowrap;overflow:hidden;}
-    svg{width:100%;height:${size.barcodeH};display:block;flex-shrink:0;margin:0 auto;}
+    .name{font-size:${size.nameSize};font-weight:700;width:100%;padding:0 1mm;text-align:center;line-height:1.2;flex-shrink:0;white-space:nowrap;overflow:hidden;}
+    svg{height:${size.barcodeH};display:block;flex-shrink:0;margin:0 auto;}
     .sku{font-size:6pt;font-weight:700;letter-spacing:0.3px;text-align:center;margin-top:0.2mm;line-height:1;}
     .price{font-size:8pt;font-weight:700;text-align:center;line-height:1;margin-top:0.3mm;}
   </style></head><body>${bodyHtml}</body></html>`

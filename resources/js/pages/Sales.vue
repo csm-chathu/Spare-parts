@@ -177,6 +177,10 @@
                       <PrinterIcon v-else class="w-3.5 h-3.5" />
                       {{ s.is_draft ? 'Edit Draft' : 'Receipt' }}
                     </router-link>
+                    <router-link v-if="canEdit(s)" :to="`/sales/${s.id}/edit`"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-yellow-100 text-yellow-800 hover:bg-yellow-200">
+                      <PencilSquareIcon class="w-3.5 h-3.5" /> Edit
+                    </router-link>
                     <button v-if="s.is_draft" @click="finalizeDraft(s)"
                       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-100 text-emerald-700 hover:bg-emerald-200">
                       <CheckCircleIcon class="w-3.5 h-3.5" /> Finalize
@@ -328,9 +332,15 @@ import {
   DocumentTextIcon, PencilSquareIcon,
 } from '@heroicons/vue/24/outline'
 import { fmtDate } from '../utils/date.js'
+import { useAuthStore } from '@/stores/auth'
 
 const router       = useRouter()
 const route        = useRoute()
+const auth         = useAuthStore()
+
+// Completed sales: same permission as deleting. Bookings are not editable.
+const canEdit = (s) => !s.is_draft && s.sale_type !== 'booking' &&
+  (auth.user?.role === 'admin' || !!auth.user?.can_delete_transactions)
 
 const SALES_FILTERS_KEY = 'sales_filters'
 function loadSalesFilters() {

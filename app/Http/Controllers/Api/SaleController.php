@@ -366,8 +366,17 @@ class SaleController extends Controller
     {
         $this->authorizeBranch($sale->branch_id);
 
-        if (!$sale->is_draft) {
-            return response()->json(['message' => 'Only draft sales can be edited.'], 422);
+        $isFinal = !$sale->is_draft;
+        if ($isFinal) {
+            if (!$request->user()->canDeleteTransactions()) {
+                abort(403, 'You do not have permission to edit completed sales.');
+            }
+            if ($sale->sale_type === 'booking' || $request->input('sale_type') === 'booking') {
+                return response()->json(['message' => 'Booking sales cannot be edited.'], 422);
+            }
+            if ($sale->returns()->exists()) {
+                return response()->json(['message' => 'This sale has returns and cannot be edited.'], 422);
+            }
         }
 
         $data = $request->validate([
@@ -413,6 +422,7 @@ class SaleController extends Controller
                     'description' => $description,
                     'quantity'    => $qty,
                     'unit_price'  => $unitPrice,
+                    'our_price'   => $ourPrice,
                     'discount'    => $itemDisc,
                     'total'       => $lineTotal,
                 ];
@@ -420,13 +430,38 @@ class SaleController extends Controller
 
             $discount          = $data['discount'] ?? 0;
             $tax               = $data['tax'] ?? 0;
-            $maintenanceAmount = $data['maintenance_amount'] ?? 0;
+            $maintenanceAmount = $data['maintenance_amount'] ?? $sale->maintenance_amount ?? 0;
             $total             = $subtotal - $discount + $tax + $maintenanceAmount;
+            $amountPaid        = (float) ($data['amount_paid'] ?? 0);
+            if ($isFinal && $data['payment_status'] === 'paid') {
+                $amountPaid = max($amountPaid, $total);
+            }
+
+            // Completed sale: put the old quantities back into stock before applying the new ones
+            if ($isFinal) {
+                foreach ($sale->items()->with('product')->get() as $old) {
+                    $old->product?->increment('stock_quantity', $old->quantity);
+                }
+            }
 
             $sale->items()->delete();
 
+            $journalItems = [];
             foreach ($itemData as $row) {
                 SaleItem::create(array_merge(['sale_id' => $sale->id], $row));
+
+                if (!$isFinal || !$row['product_id'] || $row['type'] !== 'part') {
+                    continue;
+                }
+                $product = Product::lockForUpdate()->findOrFail($row['product_id']);
+                if (!$request->user()->isAdmin() && $product->branch_id !== $request->user()->branch_id) {
+                    throw new \Exception("Product not available for your branch: {$product->name}");
+                }
+                if ($product->stock_quantity < $row['quantity']) {
+                    throw new \Exception("Insufficient stock for: {$product->name}");
+                }
+                $product->decrement('stock_quantity', $row['quantity']);
+                $journalItems[] = ['product' => $product, 'qty' => $row['quantity']];
             }
 
             $sale->update([
@@ -440,12 +475,20 @@ class SaleController extends Controller
                 'payment_method'     => $data['payment_method'],
                 'payment_status'     => $data['payment_status'],
                 'sale_type'          => $data['sale_type'] ?? $sale->sale_type,
-                'amount_paid'        => $data['amount_paid'] ?? 0,
-                'notes'              => $data['notes'] ?? null,
+                'amount_paid'        => $amountPaid,
+                'notes'              => $data['notes'] ?? ($isFinal ? $sale->notes : null),
                 'sold_at'            => !empty($data['sold_at']) ? Carbon::parse($data['sold_at']) : $sale->sold_at,
             ]);
 
-            AuditLog::record('draft_updated', "Draft {$sale->invoice_number} updated — LKR {$total}", $sale);
+            // Completed sale: replace the old ledger entry with one matching the new figures
+            if ($isFinal) {
+                $sale->journalEntry?->delete();
+                $entry = $this->postInstantSaleJournal($sale, $journalItems);
+                $sale->update(['journal_entry_id' => $entry->id]);
+                AuditLog::record('sale_updated', "Sale {$sale->invoice_number} edited — LKR {$total}", $sale);
+            } else {
+                AuditLog::record('draft_updated', "Draft {$sale->invoice_number} updated — LKR {$total}", $sale);
+            }
             DB::commit();
 
             return response()->json($sale->fresh(['items.product', 'customer', 'user']));
@@ -466,7 +509,7 @@ class SaleController extends Controller
         DB::beginTransaction();
         try {
             foreach ($sale->items as $item) {
-                if ($item->product->stock_quantity < $item->quantity) {
+                if ($item->product && $item->product->stock_quantity < $item->quantity) {
                     throw new \Exception("Insufficient stock for: {$item->product->name}");
                 }
             }
@@ -474,7 +517,7 @@ class SaleController extends Controller
             $invoiceNumber = $this->nextInvoiceNumber();
 
             foreach ($sale->items as $item) {
-                $item->product->decrement('stock_quantity', $item->quantity);
+                $item->product?->decrement('stock_quantity', $item->quantity);
             }
 
             $sale->update([
@@ -519,7 +562,7 @@ class SaleController extends Controller
         try {
             if (!$sale->is_draft) {
                 foreach ($sale->items as $item) {
-                    $item->product->increment('stock_quantity', $item->quantity);
+                    $item->product?->increment('stock_quantity', $item->quantity);
                 }
             }
             AuditLog::record('sale_deleted', "Sale {$sale->invoice_number} deleted" . ($sale->is_draft ? ' (draft)' : ', stock restored'), $sale,

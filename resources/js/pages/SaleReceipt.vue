@@ -46,6 +46,12 @@
 
     
 
+        <!-- Edit completed sale -->
+        <router-link v-if="canEdit" :to="`/sales/${sale.id}/edit`"
+          class="inline-flex items-center gap-2 px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-medium text-sm shadow-sm transition-colors">
+          <PencilSquareIcon class="w-4 h-4" /> Edit Sale
+        </router-link>
+
         <!-- Return Items -->
         <button v-if="sale && !sale.is_draft && sale.payment_status !== 'refunded'" @click="openReturnModal"
           class="inline-flex items-center gap-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium text-sm shadow-sm transition-colors">
@@ -175,7 +181,7 @@
                   <div v-if="Number(item.discount) > 0" style="font-size:10px; color:#555;">Disc: -{{ lkr(item.discount) }}</div>
                 </td>
                 <td style="text-align:center; padding:2px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ item.quantity }}</td>
-                <td style="text-align:center; padding:2px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ lkrInt(item.unit_price * item.quantity) }}</td>
+                <td style="text-align:center; padding:2px 2px; vertical-align:middle; border-right:1px solid #ccc;">{{ lkrInt(item.unit_price) }}</td>
                 <td style="text-align:center; padding:2px 2px; vertical-align:middle; font-weight:bold;">{{ item.our_price ? lkrInt(item.our_price * item.quantity) : lkrInt(item.unit_price * item.quantity) }}</td>
               </tr>
             </tbody>
@@ -626,11 +632,17 @@ import QRCode from 'qrcode'
 import { ArrowLeftIcon, PrinterIcon, ArrowPathIcon, CheckCircleIcon, PencilSquareIcon, ArrowUturnLeftIcon } from '@heroicons/vue/24/outline'
 import { fmtDate } from '../utils/date.js'
 import { usePrint } from '../composables/usePrint.js'
+import { useAuthStore } from '@/stores/auth'
 
 const WHATSAPP_URL = 'https://wa.me/94764643050'
 
 const route           = useRoute()
 const sale            = ref(null)
+const auth            = useAuthStore()
+
+// Same rules as the Sales list: needs delete permission; bookings and returned sales are locked
+const canEdit = computed(() => sale.value && !sale.value.is_draft && sale.value.sale_type !== 'booking' &&
+  !sale.value.returns?.length && (auth.user?.role === 'admin' || !!auth.user?.can_delete_transactions))
 const loading         = ref(true)
 const qrDataUrl       = ref('')
 const { printing, printElement } = usePrint()
