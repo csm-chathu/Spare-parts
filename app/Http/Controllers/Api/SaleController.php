@@ -343,6 +343,8 @@ class SaleController extends Controller
                 throw new \Exception('Accounts receivable (1100) or the payment account is missing.');
             }
 
+            $paidInvoices = [];
+            $receiptNo    = null;
             foreach ($sales as $sale) {
                 $part = round(min($left, max(0, $sale->total - $sale->amount_paid)), 2);
                 if ($part <= 0) {
@@ -377,11 +379,29 @@ class SaleController extends Controller
                 }
 
                 AuditLog::record('sale_settled', "Payment of LKR {$part} received for {$sale->invoice_number}", $sale);
+                $receiptNo    ??= $entry->entry_number;
+                $paidInvoices[] = [
+                    'invoice_number' => $sale->invoice_number,
+                    'paid'           => $part,
+                    'balance'        => round(max(0, $sale->total - $newPaid), 2),
+                ];
                 $left = round($left - $part, 2);
             }
 
             DB::commit();
-            return response()->json(['message' => 'Payment recorded.']);
+            $amount = round((float) $data['amount'], 2);
+
+            return response()->json([
+                'message'              => 'Payment recorded.',
+                'receipt_no'           => $receiptNo,
+                'date'                 => now()->toIso8601String(),
+                'customer'             => $customer->only(['name', 'phone', 'vehicle_number']),
+                'payment_method'       => $data['payment_method'],
+                'amount'               => $amount,
+                'previous_outstanding' => $outstanding,
+                'balance'              => round($outstanding - $amount, 2),
+                'invoices'             => $paidInvoices,
+            ]);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json(['message' => $e->getMessage()], 422);

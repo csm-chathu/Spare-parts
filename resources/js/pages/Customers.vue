@@ -58,6 +58,8 @@
       </div>
     </div>
 
+    <PaymentReceipt v-if="receipt" :receipt="receipt" @close="receipt=null" />
+
     <!-- Modal -->
     <teleport to="body">
       <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" @click.self="showModal=false">
@@ -325,6 +327,7 @@ import { ref, reactive, onMounted } from 'vue'
 import axios from 'axios'
 import { PlusIcon, PencilSquareIcon, TrashIcon, BanknotesIcon } from '@heroicons/vue/24/outline'
 import { fmtDate } from '../utils/date.js'
+import PaymentReceipt from '../components/PaymentReceipt.vue'
 
 const customers = ref({ data: [] })
 const search    = ref(''); const page = ref(1)
@@ -345,6 +348,7 @@ function lkr(v) {
 const payCustomer = ref(null)
 const payment     = reactive({ amount: 0, payment_method: 'cash', notes: '' })
 const paying      = ref(false)
+const receipt     = ref(null)
 const payError    = ref('')
 
 function openPayment(c) {
@@ -356,7 +360,8 @@ function openPayment(c) {
 async function savePayment() {
   paying.value = true; payError.value = ''
   try {
-    await axios.post(`/api/customers/${payCustomer.value.id}/payments`, payment)
+    const { data } = await axios.post(`/api/customers/${payCustomer.value.id}/payments`, payment)
+    receipt.value = data
     payCustomer.value = null
     fetch()
   } catch (e) {
