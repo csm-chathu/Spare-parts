@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4">
     <div class="flex items-center justify-between">
-      <input v-model="search" type="search" placeholder="Search customers…" class="form-input w-64" @input="debouncedFetch" />
+      <input v-model="search" type="search" placeholder="Search customer or item name…" class="form-input w-64" @input="debouncedFetch" />
       <button @click="openCreate" class="btn-primary flex items-center gap-2">
         <PlusIcon class="w-4 h-4" /> Add Customer
       </button>
@@ -12,7 +12,8 @@
         <thead class="bg-gray-50 border-b"><tr>
           <th class="table-th">Name</th><th class="table-th">Email</th>
           <th class="table-th">Phone</th><th class="table-th">Vehicle No.</th><th class="table-th">City</th>
-          <th class="table-th">KYC</th><th class="table-th">Sales</th><th class="table-th">Actions</th>
+          <th class="table-th">KYC</th><th class="table-th">Sales</th>
+          <th class="table-th text-right">Paid</th><th class="table-th text-right">Outstanding</th><th class="table-th">Actions</th>
         </tr></thead>
         <tbody class="divide-y divide-gray-100">
           <tr v-for="c in customers.data" :key="c.id" class="hover:bg-gray-50">
@@ -36,7 +37,14 @@
               </button>
               <span v-else class="text-gray-300 text-xs">0</span>
             </td>
+            <td class="table-td text-right text-green-600">{{ lkr(c.paid_amount) }}</td>
+            <td class="table-td text-right font-bold" :class="c.outstanding_amount > 0.001 ? 'text-red-600' : 'text-gray-300'">
+              {{ c.outstanding_amount > 0.001 ? lkr(c.outstanding_amount) : '—' }}
+            </td>
             <td class="table-td"><div class="flex gap-2">
+            <button v-if="c.outstanding_amount > 0.001" @click="openPayment(c)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-100 text-emerald-700 hover:bg-emerald-200">
+              <BanknotesIcon class="w-3.5 h-3.5" /> Add Payment
+            </button>
             <button @click="openEdit(c)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-100 text-blue-700 hover:bg-blue-200">
               <PencilSquareIcon class="w-3.5 h-3.5" /> Edit
             </button>
@@ -45,7 +53,7 @@
             </button>
             </div></td>
           </tr>
-          <tr v-if="!customers.data?.length"><td colspan="8" class="table-td text-center text-gray-400 py-8">No customers</td></tr>
+          <tr v-if="!customers.data?.length"><td colspan="10" class="table-td text-center text-gray-400 py-8">No customers</td></tr>
         </tbody>
       </table>
       <div class="px-4 py-3 border-t flex justify-between text-sm text-gray-600">
@@ -208,6 +216,40 @@
 
         </div>
       </div>
+    <!-- Add Payment Modal -->
+    <div v-if="payCustomer" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" @click.self="payCustomer=null">
+      <form @submit.prevent="savePayment" class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+        <div>
+          <h3 class="text-base font-bold text-gray-800">Add Payment — {{ payCustomer.name }}</h3>
+          <p class="text-sm text-gray-500 mt-0.5">Outstanding: <strong class="text-red-600">LKR {{ lkr(payCustomer.outstanding_amount) }}</strong></p>
+        </div>
+        <div>
+          <label class="form-label">Amount (LKR) *</label>
+          <input v-model.number="payment.amount" type="number" step="0.01" min="0.01" required class="form-input" @focus="$event.target.select()" />
+        </div>
+        <div>
+          <label class="form-label">Payment Method</label>
+          <select v-model="payment.payment_method" class="form-input">
+            <option value="cash">Cash</option>
+            <option value="card">Card</option>
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="cheque">Cheque</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Notes</label>
+          <input v-model="payment.notes" class="form-input" />
+        </div>
+        <p class="text-xs text-gray-400">The oldest unpaid invoices are paid off first.</p>
+        <p v-if="payError" class="text-sm text-red-600">{{ payError }}</p>
+        <div class="flex justify-end gap-3">
+          <button type="button" @click="payCustomer=null" class="btn-secondary">Cancel</button>
+          <button type="submit" :disabled="paying" class="btn-primary px-6">{{ paying ? 'Saving…' : 'Save Payment' }}</button>
+        </div>
+      </form>
+    </div>
+
     <!-- Customer Sales Modal -->
     <div v-if="salesModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" @click.self="salesModal=false">
       <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col">
@@ -288,7 +330,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import axios from 'axios'
-import { PlusIcon, PencilSquareIcon, TrashIcon } from '@heroicons/vue/24/outline'
+import { PlusIcon, PencilSquareIcon, TrashIcon, BanknotesIcon } from '@heroicons/vue/24/outline'
 import { fmtDate } from '../utils/date.js'
 
 const customers = ref({ data: [] })
@@ -304,6 +346,29 @@ const salesLoading  = ref(false)
 
 function lkr(v) {
   return Number(v || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+// Add payment modal
+const payCustomer = ref(null)
+const payment     = reactive({ amount: 0, payment_method: 'cash', notes: '' })
+const paying      = ref(false)
+const payError    = ref('')
+
+function openPayment(c) {
+  payCustomer.value = c
+  payError.value    = ''
+  Object.assign(payment, { amount: Number(Number(c.outstanding_amount).toFixed(2)), payment_method: 'cash', notes: '' })
+}
+
+async function savePayment() {
+  paying.value = true; payError.value = ''
+  try {
+    await axios.post(`/api/customers/${payCustomer.value.id}/payments`, payment)
+    payCustomer.value = null
+    fetch()
+  } catch (e) {
+    payError.value = e.response?.data?.message ?? 'Failed to record payment'
+  } finally { paying.value = false }
 }
 
 async function openSales(c) {

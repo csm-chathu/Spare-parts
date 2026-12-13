@@ -625,7 +625,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
 import QRCode from 'qrcode'
@@ -641,7 +641,14 @@ const sale            = ref(null)
 const auth            = useAuthStore()
 
 // Same rules as the Sales list: needs delete permission; bookings and returned sales are locked
+const now = ref(Date.now())   // ticks so the button disappears when the edit time runs out
+let clock = null
+onMounted(() => { clock = setInterval(() => { now.value = Date.now() }, 5000) })
+onUnmounted(() => clearInterval(clock))
+const editUntil = computed(() => Date.now() + (sale.value?.edit_seconds_left ?? 0) * 1000)
+
 const canEdit = computed(() => sale.value && !sale.value.is_draft && sale.value.sale_type !== 'booking' &&
+  now.value < editUntil.value &&
   !sale.value.returns?.length && (auth.user?.role === 'admin' || !!auth.user?.can_delete_transactions))
 const loading         = ref(true)
 const qrDataUrl       = ref('')

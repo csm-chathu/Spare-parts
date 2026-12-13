@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -41,6 +42,36 @@ class Sale extends Model
         'amount_paid'         => 'float',
         'is_draft'            => 'boolean',
     ];
+
+    /** Completed invoices can be edited for this long after they are created */
+    public const EDIT_WINDOW_MINUTES = 15;
+
+    /**
+     * Seconds left to edit a completed invoice. Counted from its first ledger entry, which is when a
+     * draft became an invoice; later edits replace that entry but do not restart the clock.
+     */
+    public function getEditSecondsLeftAttribute(): int
+    {
+        // A recorded customer payment has its own ledger entry, so the invoice is locked after it
+        if ($this->is_draft || JournalEntry::where('reference_type', 'CustomerPayment')->where('reference_id', $this->id)->exists()) {
+            return 0;
+        }
+        $invoicedAt = JournalEntry::withTrashed()
+            ->where('reference_type', 'Sale')
+            ->where('reference_id', $this->id)
+            ->min('created_at');
+        $deadline = Carbon::parse($invoicedAt ?? $this->created_at)->addMinutes(self::EDIT_WINDOW_MINUTES);
+
+        return max(0, $deadline->getTimestamp() - now()->getTimestamp());
+    }
+
+    /** Invoices a customer still owes money on. Uncollected bookings are settled on delivery instead. */
+    public function scopeDue($query)
+    {
+        return $query->where('is_draft', false)
+            ->whereIn('payment_status', ['pending', 'partial'])
+            ->where(fn($q) => $q->where('sale_type', '!=', 'booking')->orWhere('delivery_status', '!=', 'booked'));
+    }
 
     public function customer()
     {

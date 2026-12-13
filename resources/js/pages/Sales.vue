@@ -6,7 +6,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative">
           <MagnifyingGlassIcon class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-          <input v-model="search" type="search" placeholder="Invoice, customer, vehicle no…"
+          <input v-model="search" type="search" placeholder="Invoice, customer, vehicle, item…"
             class="form-input pl-8 w-64" @input="debouncedFetch" />
         </div>
         <input v-model="dateFrom" type="date" class="form-input w-36" @change="fetchData" title="From date" />
@@ -322,7 +322,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import axios from 'axios'
 import {
@@ -339,7 +339,12 @@ const route        = useRoute()
 const auth         = useAuthStore()
 
 // Completed sales: same permission as deleting. Bookings are not editable.
-const canEdit = (s) => !s.is_draft && s.sale_type !== 'booking' &&
+const now = ref(Date.now())   // ticks so the button disappears when the edit time runs out
+let clock = null
+onMounted(() => { clock = setInterval(() => { now.value = Date.now() }, 5000) })
+onUnmounted(() => clearInterval(clock))
+
+const canEdit = (s) => !s.is_draft && s.sale_type !== 'booking' && now.value < s._editUntil &&
   (auth.user?.role === 'admin' || !!auth.user?.can_delete_transactions)
 
 const SALES_FILTERS_KEY = 'sales_filters'
@@ -450,6 +455,7 @@ async function fetchData() {
         sale_type:   typeFilter.value,
       },
     })
+    data.data.forEach(s => { s._editUntil = Date.now() + (s.edit_seconds_left ?? 0) * 1000 })
     sales.value = data
   } finally { loading.value = false }
 }

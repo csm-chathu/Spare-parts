@@ -29,7 +29,8 @@ class SaleController extends Controller
                 $q->where('invoice_number', 'like', "$s%")
                   ->orWhereHas('customer', fn($cq) =>
                       $cq->whereRaw('MATCH(name, phone, vehicle_number) AGAINST(? IN BOOLEAN MODE)', ["$s*"])
-                  );
+                  )
+                  ->orWhereHas('items', fn($iq) => $iq->where('description', 'like', "%$s%"));
             }))
             ->when(request('customer_id'), fn($q, $c) => $q->where('customer_id', $c))
             ->when($statusFilter === 'draft', fn($q) => $q->where('is_draft', true))
@@ -40,6 +41,7 @@ class SaleController extends Controller
             ->when(request('date_to'), fn($q, $d) => $q->whereDate('sold_at', '<=', $d))
             ->latest('sold_at')
             ->paginate(request('per_page', 20));
+        $sales->getCollection()->each->append('edit_seconds_left');
         return response()->json($sales);
     }
 
@@ -206,7 +208,8 @@ class SaleController extends Controller
     public function show(Sale $sale)
     {
         $this->authorizeBranch($sale->branch_id);
-        return response()->json($sale->load(['items.product', 'customer:id,name,phone,email,vehicle_number', 'user', 'journalEntry', 'returns.items']));
+        $sale->load(['items.product', 'customer:id,name,phone,email,vehicle_number', 'user', 'journalEntry', 'returns.items']);
+        return response()->json($sale->append('edit_seconds_left'));
     }
 
     public function settleBooking(Request $request, Sale $sale)
@@ -307,6 +310,84 @@ class SaleController extends Controller
         }
     }
 
+    /** Money received from a customer: pays off their oldest unpaid invoices first */
+    public function customerPayment(Request $request, Customer $customer)
+    {
+        $this->authorizeBranch($customer->branch_id);
+
+        $data = $request->validate([
+            'payment_method' => 'required|in:cash,card,bank_transfer,cheque,other',
+            'amount'         => 'required|numeric|min:0.01',
+            'notes'          => 'nullable|string|max:1000',
+        ]);
+        $user = $request->user();
+
+        DB::beginTransaction();
+        try {
+            $sales = Sale::due()
+                ->where('customer_id', $customer->id)
+                ->when(!$user->isAdmin(), fn($q) => $q->where('branch_id', $user->branch_id))
+                ->orderBy('sold_at')->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $left        = round((float) $data['amount'], 2);
+            $outstanding = round($sales->sum(fn($s) => max(0, $s->total - $s->amount_paid)), 2);
+            if ($left > $outstanding + 0.001) {
+                throw new \Exception("Amount is more than the outstanding balance (LKR {$outstanding}).");
+            }
+
+            $receivable  = Account::where('code', '1100')->first();
+            $paidAccount = $this->paymentAccountByMethod($data['payment_method']);
+            if (!$receivable || !$paidAccount) {
+                throw new \Exception('Accounts receivable (1100) or the payment account is missing.');
+            }
+
+            foreach ($sales as $sale) {
+                $part = round(min($left, max(0, $sale->total - $sale->amount_paid)), 2);
+                if ($part <= 0) {
+                    continue;
+                }
+                $newPaid = round($sale->amount_paid + $part, 2);
+                $sale->update([
+                    'amount_paid'    => $newPaid,
+                    'payment_status' => $newPaid >= $sale->total - 0.001 ? 'paid' : 'partial',
+                    'payment_method' => $data['payment_method'],
+                ]);
+
+                // Dr Cash/Bank / Cr Accounts receivable
+                $entry = JournalEntry::create([
+                    'entry_number'   => $this->nextEntryNumber(),
+                    'entry_date'     => now(),
+                    'description'    => "Payment from {$customer->name} for {$sale->invoice_number}" . (!empty($data['notes']) ? " — {$data['notes']}" : ''),
+                    'reference_type' => 'CustomerPayment',
+                    'reference_id'   => $sale->id,
+                    'branch_id'      => $sale->branch_id,
+                    'created_by'     => $user->id,
+                    'status'         => 'posted',
+                ]);
+                foreach ([[$paidAccount->id, $part, 0], [$receivable->id, 0, $part]] as [$accountId, $debit, $credit]) {
+                    JournalEntryLine::create([
+                        'journal_entry_id' => $entry->id,
+                        'account_id'       => $accountId,
+                        'debit'            => $debit,
+                        'credit'           => $credit,
+                        'description'      => 'Customer payment',
+                    ]);
+                }
+
+                AuditLog::record('sale_settled', "Payment of LKR {$part} received for {$sale->invoice_number}", $sale);
+                $left = round($left - $part, 2);
+            }
+
+            DB::commit();
+            return response()->json(['message' => 'Payment recorded.']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
     public function publicView(string $token)
     {
         $sale = Sale::with(['items.product:id,name,sku', 'customer:id,name,phone,email,vehicle_number'])
@@ -370,6 +451,10 @@ class SaleController extends Controller
         if ($isFinal) {
             if (!$request->user()->canDeleteTransactions()) {
                 abort(403, 'You do not have permission to edit completed sales.');
+            }
+            if ($sale->edit_seconds_left <= 0) {
+                $minutes = Sale::EDIT_WINDOW_MINUTES;
+                return response()->json(['message' => "Invoices can only be edited within {$minutes} minutes of being created, and not after a payment is recorded."], 422);
             }
             if ($sale->sale_type === 'booking' || $request->input('sale_type') === 'booking') {
                 return response()->json(['message' => 'Booking sales cannot be edited.'], 422);
@@ -545,7 +630,7 @@ class SaleController extends Controller
             AuditLog::record('sale_finalized', "Draft {$sale->invoice_number} finalized", $sale);
             DB::commit();
 
-            return response()->json($sale->fresh(['items.product', 'customer', 'user']));
+            return response()->json($sale->fresh(['items.product', 'customer', 'user'])->append('edit_seconds_left'));
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json(['message' => $e->getMessage()], 422);

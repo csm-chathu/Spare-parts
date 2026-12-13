@@ -1580,7 +1580,7 @@ onMounted(async () => {
   if (editId.value) {
     try {
       const { data: s } = await axios.get(`/api/sales/${editId.value}`)
-      if (!s.is_draft && (s.sale_type === 'booking' || s.returns?.length)) { router.replace(`/sales/${s.id}`); return }
+      if (!s.is_draft && (s.sale_type === 'booking' || s.returns?.length || !s.edit_seconds_left)) { router.replace(`/sales/${s.id}`); return }
       editingFinal.value       = !s.is_draft
       form.tax_rate            = Number(s.tax_rate) || 0
       form.tax                 = Number(s.tax) || 0
