@@ -11,8 +11,8 @@
       <table class="w-full">
         <thead class="bg-gray-50 border-b"><tr>
           <th class="table-th">Name</th>
-          <th class="table-th">Phone</th><th class="table-th">Vehicle No.</th><th class="table-th">City</th>
-          <th class="table-th">KYC</th><th class="table-th">Sales</th>
+          <th class="table-th">Phone</th><th class="table-th">Vehicle No.</th>
+          <th class="table-th">Sales</th>
           <th class="table-th text-right">Paid</th><th class="table-th text-right">Outstanding</th><th class="table-th">Actions</th>
         </tr></thead>
         <tbody class="divide-y divide-gray-100">
@@ -21,12 +21,6 @@
             <td class="table-td">{{ c.phone }}</td>
             <td class="table-td">
               <span v-if="c.vehicle_number" class="font-mono text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded">{{ c.vehicle_number }}</span>
-              <span v-else class="text-gray-300 text-xs">—</span>
-            </td>
-            <td class="table-td">{{ c.city }}</td>
-            <td class="table-td">
-              <span v-if="c.kyc_verified" class="badge bg-green-100 text-green-700 text-xs">✓ Verified</span>
-              <span v-else-if="c.id_number" class="badge bg-yellow-100 text-yellow-700 text-xs">ID on file</span>
               <span v-else class="text-gray-300 text-xs">—</span>
             </td>
             <td class="table-td">
@@ -52,7 +46,7 @@
             </button>
             </div></td>
           </tr>
-          <tr v-if="!customers.data?.length"><td colspan="9" class="table-td text-center text-gray-400 py-8">No customers</td></tr>
+          <tr v-if="!customers.data?.length"><td colspan="7" class="table-td text-center text-gray-400 py-8">No customers</td></tr>
         </tbody>
       </table>
       <div class="px-4 py-3 border-t flex justify-between text-sm text-gray-600">
