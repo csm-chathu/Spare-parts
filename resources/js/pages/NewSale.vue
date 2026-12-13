@@ -48,7 +48,7 @@
         <BuildingStorefrontIcon class="w-4 h-4" /> Browse
       </button>
       <!-- Custom item -->
-      <button @click="openCustomItem"
+      <button @click="openCustomItem()"
         class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50 shrink-0">
         <PlusIcon class="w-4 h-4" /> Custom
       </button>
@@ -109,8 +109,8 @@
                     :class="idx===qsDdIdx?'bg-blue-100 text-blue-800':'hover:bg-blue-50 text-gray-700'"
                     @mousedown.prevent="qsPick(p)" @mousemove="qsDdIdx=idx">
                     <div class="min-w-0 flex-1">
-                      <p class="text-sm font-semibold truncate">{{ p.part_number||p.name }}</p>
-                      <p class="text-[11px] text-gray-400">{{ p.name }} · Stock: {{ p.stock_quantity }}</p>
+                      <p class="text-sm font-semibold truncate">{{ p.name }}</p>
+                      <p class="text-[11px] text-gray-400"><template v-if="p.part_number">{{ p.part_number }} · </template>Stock: {{ p.stock_quantity }}</p>
                     </div>
                     <span class="font-bold text-blue-700 text-sm shrink-0">LKR {{ Number(p.selling_price).toLocaleString() }}</span>
                   </button>
@@ -118,6 +118,10 @@
                 </div>
               </Teleport>
             </div>
+            <button @click="openCustomItem(true)" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm text-gray-600 hover:bg-gray-50 font-medium shrink-0">
+              <PlusIcon class="w-4 h-4" /> Custom
+            </button>
           </div>
 
           <!-- Body: items + sidebar -->
@@ -1146,7 +1150,10 @@ const customItemNameRef   = ref(null)
 const customItemError     = ref('')
 const customItem = reactive({ type: 'other', description: '', unit_price: 0, our_price: 0, quantity: 1, discount: 0 })
 
-function openCustomItem() {
+const customItemForQs = ref(false)   // which cart the popup adds to: Quick Sale or main
+
+function openCustomItem(forQuickSale = false) {
+  customItemForQs.value  = forQuickSale
   customItem.type        = 'other'
   customItem.description = ''
   customItem.unit_price  = 0
@@ -1164,7 +1171,8 @@ function submitCustomItem() {
   if (!customItem.unit_price) { customItemError.value = 'Unit price is required.'; return }
   const effectivePrice = customItem.our_price || customItem.unit_price
   const lineTotal = (effectivePrice * customItem.quantity) - (customItem.discount || 0)
-  form.items.push({
+  const cart = customItemForQs.value ? qsForm : form
+  cart.items.push({
     type:        customItem.type,
     description: customItem.description.trim(),
     product_id:  null,
@@ -1175,8 +1183,12 @@ function submitCustomItem() {
     discount:    customItem.discount  || 0,
     _lineTotal:  lineTotal,
   })
-  flashRow(form.items[form.items.length - 1])
-  recalc()
+  if (customItemForQs.value) {
+    qsRecalc()
+  } else {
+    flashRow(form.items[form.items.length - 1])
+    recalc()
+  }
   showCustomItemModal.value = false
 }
 
