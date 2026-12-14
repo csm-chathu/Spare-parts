@@ -228,7 +228,7 @@ const pageTitles = {
   'job-cards.detail':     'Job Card Detail',
 }
 
-const pageTitle  = computed(() => pageTitles[route.name] ?? 'Siril Motors')
+const pageTitle  = computed(() => pageTitles[route.name] ?? branding.value.shop_name)
 const currentDate = computed(() => new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }))
 
 let cartPoll = null
