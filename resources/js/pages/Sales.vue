@@ -124,6 +124,8 @@
                     {{ s.invoice_number }}
                   </span>
                   <span v-if="s.is_draft" class="ml-1 text-[10px] font-bold text-yellow-700 bg-yellow-100 border border-yellow-300 px-1 py-0.5 rounded uppercase tracking-wide">Draft</span>
+                  <span v-if="s.edited_at" :title="`Edited ${fmtDate(s.edited_at)} ${formatTime(s.edited_at)}`"
+                    class="ml-1 text-[10px] font-bold text-orange-700 bg-orange-100 border border-orange-300 px-1 py-0.5 rounded uppercase tracking-wide">Edited</span>
                   <div class="mt-1">
                     <span class="badge text-[10px]" :class="s.sale_type === 'booking' ? 'bg-purple-100 text-purple-700' : 'bg-gray-100 text-gray-500'">
                       {{ s.sale_type || 'instant' }}

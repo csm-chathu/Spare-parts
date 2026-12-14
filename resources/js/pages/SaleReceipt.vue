@@ -131,7 +131,7 @@
               <div v-if="shop.phone"><span v-for="(p, i) in shop.phone.split(',')" :key="i" style="display:block;">{{ p.trim() }}</span></div>
             </div>
             <div v-if="shop.br_number" style="font-size:13px; color:#555;">BR: {{ shop.br_number }}</div>
-            <div style="font-size:11px; font-weight:bold; margin-top:3px;">{{ sale.invoice_number }}</div>
+            <div style="font-size:11px; font-weight:bold; margin-top:3px;">{{ sale.invoice_number }}<span v-if="sale.edited_at"> (EDITED)</span></div>
           </div>
 
           <div v-if="sale.sale_type === 'booking'" style="text-align:center; font-weight:bold; font-size:12px; background:#111; color:#fff; padding:2px 0; margin-bottom:4px; letter-spacing:1px;">&#9733; BOOKING ADVANCE &#9733;</div>

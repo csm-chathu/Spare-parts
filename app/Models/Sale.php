@@ -73,6 +73,16 @@ class Sale extends Model
             ->where(fn($q) => $q->where('sale_type', '!=', 'booking')->orWhere('delivery_status', '!=', 'booked'));
     }
 
+    /** When the completed invoice was last edited (from the audit log), or null if never */
+    public function getEditedAtAttribute(): ?string
+    {
+        return AuditLog::where('model_type', 'Sale')
+            ->where('model_id', $this->id)
+            ->where('action', 'sale_updated')
+            ->latest('id')
+            ->first()?->created_at?->toIso8601String();
+    }
+
     public function customer()
     {
         return $this->belongsTo(Customer::class);
