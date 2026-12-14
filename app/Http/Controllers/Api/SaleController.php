@@ -41,7 +41,7 @@ class SaleController extends Controller
             ->when(request('date_to'), fn($q, $d) => $q->whereDate('sold_at', '<=', $d))
             ->latest('sold_at')
             ->paginate(request('per_page', 20));
-        $sales->getCollection()->each->append(['edit_seconds_left', 'edited_at']);
+        $sales->getCollection()->each->append('edit_seconds_left');
         return response()->json($sales);
     }
 
@@ -209,7 +209,7 @@ class SaleController extends Controller
     {
         $this->authorizeBranch($sale->branch_id);
         $sale->load(['items.product', 'customer:id,name,phone,email,vehicle_number', 'user', 'journalEntry', 'returns.items']);
-        return response()->json($sale->append(['edit_seconds_left', 'edited_at']));
+        return response()->json($sale->append('edit_seconds_left'));
     }
 
     public function settleBooking(Request $request, Sale $sale)
@@ -589,7 +589,7 @@ class SaleController extends Controller
             if ($isFinal) {
                 $sale->journalEntry?->delete();
                 $entry = $this->postInstantSaleJournal($sale, $journalItems);
-                $sale->update(['journal_entry_id' => $entry->id]);
+                $sale->update(['journal_entry_id' => $entry->id, 'edited_at' => now()]);
                 AuditLog::record('sale_updated', "Sale {$sale->invoice_number} edited — LKR {$total}", $sale);
             } else {
                 AuditLog::record('draft_updated', "Draft {$sale->invoice_number} updated — LKR {$total}", $sale);

@@ -17,7 +17,7 @@ class Sale extends Model
         'discount', 'tax', 'tax_rate', 'maintenance_amount', 'total',
         'payment_method', 'payment_status', 'sale_type', 'delivery_status',
         'booking_expires_at', 'delivered_at', 'amount_paid', 'notes',
-        'is_draft', 'journal_entry_id', 'sold_at', 'view_token',
+        'is_draft', 'journal_entry_id', 'sold_at', 'view_token', 'edited_at',
     ];
 
     protected static function booted(): void
@@ -31,6 +31,7 @@ class Sale extends Model
 
     protected $casts = [
         'sold_at'            => 'datetime',
+        'edited_at'          => 'datetime',
         'booking_expires_at' => 'date',
         'delivered_at'       => 'datetime',
         'subtotal'            => 'float',
@@ -71,16 +72,6 @@ class Sale extends Model
         return $query->where('is_draft', false)
             ->whereIn('payment_status', ['pending', 'partial'])
             ->where(fn($q) => $q->where('sale_type', '!=', 'booking')->orWhere('delivery_status', '!=', 'booked'));
-    }
-
-    /** When the completed invoice was last edited (from the audit log), or null if never */
-    public function getEditedAtAttribute(): ?string
-    {
-        return AuditLog::where('model_type', 'Sale')
-            ->where('model_id', $this->id)
-            ->where('action', 'sale_updated')
-            ->latest('id')
-            ->first()?->created_at?->toIso8601String();
     }
 
     public function customer()
