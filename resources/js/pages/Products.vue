@@ -6,10 +6,8 @@
         <input v-model="search" type="search" placeholder="Search parts…" class="form-input w-56" @input="debouncedFetch" />
         <SearchableSelect v-model="partCategoryFilter" :options="partCategories"
           placeholder="All categories" class="w-40" @update:modelValue="onFilterChange" />
-        <SearchableSelect v-model="vehicleTypeFilter" :options="vehicleTypes"
-          placeholder="All vehicles" class="w-32" @update:modelValue="onFilterChange" />
-        <SearchableSelect v-model="brandFilter" :options="brands"
-          placeholder="All brands" class="w-32" @update:modelValue="onFilterChange" />
+        <SearchableSelect v-model="supplierFilter" :options="suppliers"
+          placeholder="All suppliers" class="w-48" @update:modelValue="onFilterChange" />
         <SearchableSelect v-model="modelFilter" :options="vehicleModels"
           placeholder="All models" class="w-32" @update:modelValue="onFilterChange" />
         <label class="flex items-center gap-1 text-sm text-gray-600 cursor-pointer">
@@ -86,6 +84,10 @@
               <td class="table-td">
                 <div>
                   <span class="font-medium line-clamp-2">{{ p.name }}</span>
+                  <span v-if="p.supplier?.name" title="Supplier"
+                    class="inline-block mt-0.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+                    {{ p.supplier.name }}
+                  </span>
                   <p v-if="p.image" class="text-xs text-gray-400 font-mono">{{ p.image.split('/').pop() }}</p>
                 </div>
               </td>
@@ -239,8 +241,7 @@ function saveFilters() {
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
     search: search.value,
     partCategoryFilter: partCategoryFilter.value,
-    vehicleTypeFilter: vehicleTypeFilter.value,
-    brandFilter: brandFilter.value,
+    supplierFilter: supplierFilter.value,
     modelFilter: modelFilter.value,
     lowStockOnly: lowStockOnly.value,
   }))
@@ -259,8 +260,7 @@ const partBrands       = ref([])
 const qualityTypes     = ref([])
 const search             = ref(saved.search            ?? '')
 const partCategoryFilter = ref(saved.partCategoryFilter ?? '')
-const vehicleTypeFilter  = ref(saved.vehicleTypeFilter  ?? '')
-const brandFilter        = ref(saved.brandFilter        ?? '')
+const supplierFilter     = ref(saved.supplierFilter     ?? '')
 const modelFilter        = ref(saved.modelFilter        ?? '')
 const lowStockOnly       = ref(saved.lowStockOnly       ?? false)
 const page             = ref(1)
@@ -270,8 +270,7 @@ const previewProduct = ref(null)
 const editing        = ref(null)
 
 const hasActiveFilter = computed(() =>
-  search.value || partCategoryFilter.value || vehicleTypeFilter.value ||
-  brandFilter.value || modelFilter.value || lowStockOnly.value
+  search.value || partCategoryFilter.value || supplierFilter.value || modelFilter.value || lowStockOnly.value
 )
 
 const pageNumbers = computed(() => {
@@ -293,8 +292,8 @@ function goPage(p) {
 }
 
 function clearFilters() {
-  search.value = ''; partCategoryFilter.value = ''; vehicleTypeFilter.value = ''
-  brandFilter.value = ''; modelFilter.value = ''; lowStockOnly.value = false
+  search.value = ''; partCategoryFilter.value = ''; supplierFilter.value = ''
+  modelFilter.value = ''; lowStockOnly.value = false
   page.value = 1; saveFilters(); fetchProducts()
 }
 
@@ -314,8 +313,7 @@ async function fetchProducts() {
     page: page.value,
     search: search.value,
     part_category_id: partCategoryFilter.value,
-    vehicle_type_id:  vehicleTypeFilter.value,
-    brand_id:         brandFilter.value,
+    supplier_id:      supplierFilter.value,
     model_id:         modelFilter.value,
   }
   if (lowStockOnly.value) params.low_stock = 1
