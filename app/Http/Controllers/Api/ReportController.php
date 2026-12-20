@@ -132,8 +132,8 @@ class ReportController extends Controller
             SUM(discount) as total_discount,
             SUM(tax) as total_tax,
             SUM(maintenance_amount) as total_maintenance,
-            SUM(amount_paid) as amount_paid,
-            SUM(total - amount_paid) as outstanding
+            SUM(LEAST(amount_paid, total)) as amount_paid,
+            SUM(GREATEST(total - amount_paid, 0)) as outstanding
         ')->first();
 
         $byPaymentMethod = (clone $query)
@@ -150,7 +150,9 @@ class ReportController extends Controller
             ->with('customer:id,name,vehicle_number')
             ->orderByDesc('sold_at')
             ->get(['id', 'invoice_number', 'customer_id', 'total', 'amount_paid',
-                   'discount', 'tax', 'maintenance_amount', 'payment_method', 'payment_status', 'sold_at']);
+                   'discount', 'tax', 'maintenance_amount', 'payment_method', 'payment_status', 'sold_at'])
+            // amount_paid can include cash tendered above the total, so cap it (response only, not saved)
+            ->each(fn($s) => $s->amount_paid = min($s->amount_paid, (float) $s->total));
 
         return response()->json([
             'from'               => $from,

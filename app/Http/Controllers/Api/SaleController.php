@@ -23,7 +23,7 @@ class SaleController extends Controller
     {
         $user = request()->user();
         $statusFilter = request('status');
-        $sales = Sale::with(['customer:id,name,phone,vehicle_number', 'user:id,name', 'journalEntry:id,entry_number'])
+        $query = Sale::query()
             ->when(!$user->isAdmin(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when(request('search'), fn($q, $s) => $q->where(function ($q) use ($s) {
                 $q->where('invoice_number', 'like', "$s%")
@@ -38,11 +38,22 @@ class SaleController extends Controller
             ->when(!$statusFilter, fn($q) => $q)
             ->when(request('sale_type'), fn($q, $s) => $q->where('sale_type', $s))
             ->when(request('date_from'), fn($q, $d) => $q->whereDate('sold_at', '>=', $d))
-            ->when(request('date_to'), fn($q, $d) => $q->whereDate('sold_at', '<=', $d))
+            ->when(request('date_to'), fn($q, $d) => $q->whereDate('sold_at', '<=', $d));
+
+        // Totals for every matching sale, not just the current page. Drafts are not sales yet.
+        $summary = (clone $query)->where('is_draft', false)->toBase()->selectRaw('
+            COUNT(*) as count,
+            COALESCE(SUM(total), 0) as revenue,
+            COALESCE(SUM(GREATEST(total - amount_paid, 0)), 0) as pending_amount,
+            COALESCE(SUM(total > amount_paid), 0) as pending_count
+        ')->first();
+
+        $sales = $query
+            ->with(['customer:id,name,phone,vehicle_number', 'user:id,name', 'journalEntry:id,entry_number'])
             ->latest('sold_at')
             ->paginate(request('per_page', 20));
         $sales->getCollection()->each->append('edit_seconds_left');
-        return response()->json($sales);
+        return response()->json($sales->toArray() + ['summary' => $summary]);
     }
 
     public function store(Request $request)

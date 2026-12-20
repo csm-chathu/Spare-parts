@@ -64,12 +64,13 @@
         </div>
       </div>
       <div class="card flex items-center gap-4">
-        <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-          <CheckCircleIcon class="w-5 h-5 text-green-600" />
+        <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+          <ClockIcon class="w-5 h-5 text-orange-600" />
         </div>
         <div>
-          <p class="text-xs text-gray-500 uppercase tracking-wide">Paid</p>
-          <p class="text-2xl font-bold text-green-700">{{ paidCount }}</p>
+          <p class="text-xs text-gray-500 uppercase tracking-wide">Pending</p>
+          <p class="text-xl font-bold text-orange-600">LKR {{ pendingAmount }}</p>
+          <p class="text-xs text-gray-400">{{ pendingCount }} invoices</p>
         </div>
       </div>
       <div class="card flex items-center gap-4">
@@ -116,8 +117,15 @@
               </td>
             </tr>
             <template v-else>
-              <tr v-for="s in sales.data" :key="s.id"
-                class="hover:bg-amber-50/40 transition-colors cursor-default group">
+              <template v-for="(s, i) in sales.data" :key="s.id">
+              <!-- Date separator: shown above the first sale of each day -->
+              <tr v-if="i === 0 || fmtDate(s.sold_at) !== fmtDate(sales.data[i - 1].sold_at)" class="bg-amber-50">
+                <td :colspan="3 + Object.values(salesCols).filter(Boolean).length"
+                  class="px-4 py-2 text-xs font-bold text-amber-800 uppercase tracking-wide">
+                  {{ fmtDate(s.sold_at) }}
+                </td>
+              </tr>
+              <tr class="hover:bg-amber-50/40 transition-colors cursor-default group">
                 <td class="table-td">
                   <span class="font-mono text-xs font-semibold px-2 py-0.5 rounded"
                     :class="s.is_draft ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-700'">
@@ -199,6 +207,7 @@
                   </div>
                 </td>
               </tr>
+              </template>
               <tr v-if="!sales.data?.length">
                 <td :colspan="3 + Object.values(salesCols).filter(Boolean).length" class="table-td text-center py-12">
                   <div class="flex flex-col items-center gap-2 text-gray-400">
@@ -329,7 +338,7 @@ import { useRouter, useRoute } from 'vue-router'
 import axios from 'axios'
 import {
   PlusIcon, TrashIcon, EyeIcon, MagnifyingGlassIcon,
-  ReceiptPercentIcon, BanknotesIcon, CheckCircleIcon, PrinterIcon,
+  ReceiptPercentIcon, BanknotesIcon, CheckCircleIcon, ClockIcon, PrinterIcon,
   ChartBarIcon, ArrowPathIcon, ChevronLeftIcon, ChevronRightIcon,
   DocumentTextIcon, PencilSquareIcon,
 } from '@heroicons/vue/24/outline'
@@ -470,15 +479,12 @@ function clearFilters() {
   fetchData()
 }
 
-const totalRevenue = computed(() => {
-  const sum = (sales.value.data ?? []).reduce((acc, s) => acc + Number(s.total), 0)
-  return Number(sum).toLocaleString()
-})
-const paidCount = computed(() => (sales.value.data ?? []).filter(s => s.payment_status === 'paid').length)
+const totalRevenue  = computed(() => Number(sales.value.summary?.revenue ?? 0).toLocaleString())
+const pendingAmount = computed(() => Number(sales.value.summary?.pending_amount ?? 0).toLocaleString())
+const pendingCount  = computed(() => Number(sales.value.summary?.pending_count ?? 0))
 const avgSale = computed(() => {
-  const d = sales.value.data ?? []
-  if (!d.length) return '0'
-  return Number(d.reduce((a, s) => a + Number(s.total), 0) / d.length).toLocaleString('en-LK', { maximumFractionDigits: 0 })
+  const { revenue = 0, count = 0 } = sales.value.summary ?? {}
+  return (count ? revenue / count : 0).toLocaleString('en-LK', { maximumFractionDigits: 0 })
 })
 
 function formatTime(d) {
