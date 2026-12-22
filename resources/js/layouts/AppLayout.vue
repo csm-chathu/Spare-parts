@@ -100,7 +100,7 @@
       leave-to-class="opacity-0 scale-75" leave-active-class="transition duration-150 origin-bottom-right">
       <router-link v-if="cartCount > 0 && !isCartPage"
         to="/sales/new"
-        class="fixed bottom-6 right-6 z-[9000] flex items-center gap-2.5 bg-blue-600 hover:bg-blue-700 text-white pl-4 pr-5 py-3 rounded-2xl shadow-xl shadow-blue-900/30 font-semibold text-sm transition-colors">
+        class="no-print print:hidden fixed bottom-6 right-6 z-[9000] flex items-center gap-2.5 bg-blue-600 hover:bg-blue-700 text-white pl-4 pr-5 py-3 rounded-2xl shadow-xl shadow-blue-900/30 font-semibold text-sm transition-colors">
         <div class="relative">
           <ShoppingCartIcon class="w-5 h-5" />
           <span class="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">

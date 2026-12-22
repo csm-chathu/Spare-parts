@@ -13,12 +13,17 @@ class CustomerController extends Controller
     {
         $user = request()->user();
         // Invoices that count towards the money columns: completed and not refunded
+        $sorts = ['name' => 'name', 'sales' => 'sales_count', 'paid' => 'paid_amount', 'outstanding' => 'outstanding_amount'];
+        $sort  = $sorts[request('sort')] ?? 'outstanding_amount';
+        $dir   = request('dir') === 'asc' ? 'asc' : 'desc';
         $billed = fn($q) => $q->where('is_draft', false)->where('payment_status', '!=', 'refunded');
         $customers = Customer::withCount('sales')
             // amount_paid can include cash tendered above the total, so cap it
             ->withSum(['sales as paid_amount' => $billed], DB::raw('LEAST(amount_paid, total)'))
             ->withSum(['sales as outstanding_amount' => fn($q) => $billed($q)->due()], DB::raw('total - amount_paid'))
             ->when(!$user->isAdmin(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->orderByRaw("COALESCE($sort, 0) $dir")
+            ->orderBy('name')
             ->when(request('search'), fn($q, $s) => $q->where(function ($inner) use ($s) {
                 $inner->whereRaw('MATCH(name, phone, vehicle_number) AGAINST(? IN BOOLEAN MODE)', ["$s*"])
                     ->orWhere('email', 'like', "$s%")
@@ -26,7 +31,6 @@ class CustomerController extends Controller
                     ->orWhereHas('sales', fn($sq) => $sq->where('is_draft', false)
                         ->whereHas('items', fn($iq) => $iq->where('description', 'like', "%$s%")));
             }))
-            ->latest()
             ->paginate(request('per_page', 20));
         return response()->json($customers);
     }

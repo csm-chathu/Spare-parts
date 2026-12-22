@@ -8,6 +8,7 @@ use App\Models\Expense;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Models\SalaryPayment;
 use App\Models\SupplierPayment;
 use Illuminate\Http\Request;
@@ -111,6 +112,65 @@ class ReportController extends Controller
             'total_unrealized_pnl' => round($rows->sum('unrealized_pnl'), 2),
             'gold_rate'            => $goldRate,
             'date'                 => today()->toDateString(),
+        ]);
+    }
+
+    /**
+     * One-page overview: sales, returns, purchases and collections for the period,
+     * plus what customers owe right now (which does not depend on the dates).
+     */
+    public function summary(Request $request)
+    {
+        $user = $request->user();
+        $from = $request->date_from ?? now()->startOfMonth()->toDateString();
+        $to   = $request->date_to   ?? now()->toDateString();
+        $branch = fn($q) => $q->when(!$user->isAdmin(), fn($q) => $q->where('branch_id', $user->branch_id));
+
+        $period = Sale::query()->where('is_draft', false)->where('payment_status', '!=', 'refunded')
+            ->tap($branch)->whereBetween(DB::raw('DATE(sold_at)'), [$from, $to]);
+
+        $sales = (clone $period)->selectRaw('
+            COUNT(*) as count,
+            COALESCE(SUM(total), 0) as total,
+            COALESCE(SUM(discount), 0) as discount,
+            COALESCE(SUM(LEAST(amount_paid, total)), 0) as collected
+        ')->first();
+
+        $pending = (clone $period)->due()->selectRaw('
+            COUNT(*) as count,
+            COALESCE(SUM(total - amount_paid), 0) as amount
+        ')->first();
+
+        $returns = SaleReturn::query()->tap($branch)
+            ->whereBetween(DB::raw('DATE(created_at)'), [$from, $to])
+            ->selectRaw('COUNT(*) as count, COALESCE(SUM(total), 0) as total')->first();
+
+        $purchases = Purchase::query()->tap($branch)->where('status', '!=', 'cancelled')
+            ->whereBetween(DB::raw('DATE(purchased_at)'), [$from, $to])
+            ->selectRaw('COUNT(*) as count, COALESCE(SUM(total), 0) as total')->first();
+
+        // Everything customers still owe, whatever the date
+        $owed = Sale::query()->due()->tap($branch)
+            ->leftJoin('customers', 'customers.id', '=', 'sales.customer_id')
+            ->groupBy('sales.customer_id', 'customers.name', 'customers.phone')
+            ->selectRaw('sales.customer_id, customers.name, customers.phone,
+                         COUNT(*) as invoices, SUM(sales.total - sales.amount_paid) as outstanding')
+            ->orderByDesc('outstanding')
+            ->get();
+
+        return response()->json([
+            'from'      => $from,
+            'to'        => $to,
+            'sales'     => $sales,
+            'pending'   => $pending,
+            'returns'   => $returns,
+            'purchases' => $purchases,
+            'net_sales' => round($sales->total - $returns->total, 2),
+            'customer_outstanding' => [
+                'total'     => round($owed->sum('outstanding'), 2),
+                'customers' => $owed->whereNotNull('customer_id')->count(),
+                'rows'      => $owed->take(15)->values(),
+            ],
         ]);
     }
 

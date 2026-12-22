@@ -49,6 +49,82 @@
       </nav>
     </div>
 
+    <!-- ── SUMMARY ── -->
+    <div v-if="activeTab === 'summary'" class="space-y-4">
+      <div v-if="loading.summary" class="py-16 text-center text-gray-400">Loading…</div>
+      <template v-else-if="summary">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="card text-center">
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Sales</p>
+            <p class="text-2xl font-bold text-emerald-600 mt-1">{{ fmt(summary.sales.total) }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ summary.sales.count }} invoices</p>
+          </div>
+          <div class="card text-center">
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Returned</p>
+            <p class="text-2xl font-bold text-red-500 mt-1">{{ fmt(summary.returns.total) }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ summary.returns.count }} returns</p>
+          </div>
+          <div class="card text-center">
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Net Sales</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1">{{ fmt(summary.net_sales) }}</p>
+            <p class="text-xs text-gray-400 mt-1">Sales − returns</p>
+          </div>
+          <div class="card text-center">
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Purchases</p>
+            <p class="text-2xl font-bold text-indigo-600 mt-1">{{ fmt(summary.purchases.total) }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ summary.purchases.count }} purchases</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="card text-center">
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Collected</p>
+            <p class="text-2xl font-bold text-blue-600 mt-1">{{ fmt(summary.sales.collected) }}</p>
+            <p class="text-xs text-gray-400 mt-1">Paid on this period's invoices</p>
+          </div>
+          <div class="card text-center">
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Pending</p>
+            <p class="text-2xl font-bold text-amber-500 mt-1">{{ fmt(summary.pending.amount) }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ summary.pending.count }} unpaid invoices from this period</p>
+          </div>
+          <div class="card text-center">
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Customer Outstanding</p>
+            <p class="text-2xl font-bold text-orange-500 mt-1">{{ fmt(summary.customer_outstanding.total) }}</p>
+            <p class="text-xs text-gray-400 mt-1">All dates · {{ summary.customer_outstanding.customers }} customers</p>
+          </div>
+        </div>
+
+        <div class="card p-0 overflow-hidden">
+          <div class="px-5 py-3 border-b bg-gray-50">
+            <h4 class="font-semibold text-gray-700 text-sm">Customers who owe money</h4>
+          </div>
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b">
+              <tr>
+                <th class="table-th">Customer</th>
+                <th class="table-th">Phone</th>
+                <th class="table-th text-right">Unpaid invoices</th>
+                <th class="table-th text-right">Outstanding</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <tr v-if="!summary.customer_outstanding.rows.length">
+                <td colspan="4" class="table-td text-center text-gray-400">Nobody owes anything</td>
+              </tr>
+              <tr v-for="r in summary.customer_outstanding.rows" :key="r.customer_id ?? 'walkin'" class="hover:bg-gray-50">
+                <td class="table-td font-medium">{{ r.name ?? 'Walk-in' }}</td>
+                <td class="table-td text-gray-500">{{ r.phone ?? '—' }}</td>
+                <td class="table-td text-right">{{ r.invoices }}</td>
+                <td class="table-td text-right font-bold text-red-600">{{ fmt(r.outstanding) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-if="summary.customer_outstanding.customers > summary.customer_outstanding.rows.length"
+            class="px-5 py-2 text-xs text-gray-400 border-t">Top {{ summary.customer_outstanding.rows.length }} shown. See the Customers page for everyone.</p>
+        </div>
+      </template>
+    </div>
+
     <!-- ── SALES REPORT ── -->
     <div v-if="activeTab === 'sales'" class="space-y-4">
       <div v-if="loading.sales" class="py-16 text-center text-gray-400">Loading…</div>
@@ -645,6 +721,7 @@ import { RouterLink } from 'vue-router'
 import axios from 'axios'
 import {
   ShoppingCartIcon,
+  ClipboardDocumentListIcon,
   TruckIcon,
   CubeIcon,
   StarIcon,
@@ -697,6 +774,7 @@ function applyDates() {
 
 // ── tabs ────────────────────────────────────────────────────
 const tabs = [
+  { id: 'summary',      label: 'Summary',        icon: ClipboardDocumentListIcon },
   { id: 'sales',        label: 'Sales',         icon: ShoppingCartIcon  },
   { id: 'purchases',    label: 'Purchases',      icon: TruckIcon         },
   { id: 'inventory',    label: 'Inventory',      icon: CubeIcon          },
@@ -706,10 +784,11 @@ const tabs = [
   { id: 'salary',       label: 'Salary',         icon: UserGroupIcon     },
 ]
 
-const activeTab = ref('sales')
+const activeTab = ref('summary')
 
 // ── data ────────────────────────────────────────────────────
 const loading     = reactive({})
+const summary     = ref(null)
 const sales       = ref(null)
 const purchases   = ref(null)
 const inventory   = ref(null)
@@ -718,8 +797,9 @@ const profitLoss  = ref(null)
 const expenses    = ref(null)
 const salary      = ref(null)
 
-const dataMap = { sales, purchases, inventory, 'top-products': topProducts, 'profit-loss': profitLoss, expenses, salary }
+const dataMap = { summary, sales, purchases, inventory, 'top-products': topProducts, 'profit-loss': profitLoss, expenses, salary }
 const apiMap  = {
+  summary:        () => `/api/reports/summary?date_from=${dateFrom.value}&date_to=${dateTo.value}`,
   sales:          () => `/api/reports/sales?date_from=${dateFrom.value}&date_to=${dateTo.value}`,
   purchases:      () => `/api/reports/purchases?date_from=${dateFrom.value}&date_to=${dateTo.value}`,
   inventory:      () => `/api/reports/inventory`,
@@ -811,5 +891,5 @@ async function printReport() {
   window.print()
 }
 
-onMounted(() => loadTab('sales'))
+onMounted(() => loadTab('summary'))
 </script>

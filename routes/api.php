@@ -157,6 +157,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Reports
     Route::get('/reports/day-end',       [ReportController::class, 'dayEnd']);
     Route::post('/reports/day-end',      [ReportController::class, 'storeDayEnd']);
+    Route::get('/reports/summary',       [ReportController::class, 'summary']);
     Route::get('/reports/sales',         [ReportController::class, 'salesSummary']);
     Route::get('/reports/purchases',     [ReportController::class, 'purchasesSummary']);
     Route::get('/reports/inventory',     [ReportController::class, 'inventory']);

@@ -293,7 +293,7 @@ function isOverdue(date) { return new Date(date) < new Date(new Date().toDateStr
 
 async function searchProducts(q) {
   const { data } = await axios.get('/api/products', { params: { search: q, per_page: 30 } })
-  const results = (data.data ?? data).map(p => ({ ...p, name: p.part_number || p.name, sub: p.name }))
+  const results = (data.data ?? data).map(p => ({ ...p, name: p.name, sub: p.part_number }))
   // Prepend any newly created products that match the query
   const cached = Object.values(newProductsCache).filter(p =>
     !q || p.name.toLowerCase().includes(q.toLowerCase()) || p.sub?.toLowerCase().includes(q.toLowerCase())
@@ -304,7 +304,7 @@ async function searchProducts(q) {
 
 function prefill(item, opt) {
   if (opt) {
-    item.product_name     = opt.sub ?? opt.name ?? ''
+    item.product_name     = opt.name ?? ''
     item.selling_price    = opt.selling_price  ?? 0
     item.unit_cost        = opt.purchase_price ?? 0
     item.discount_pct     = 0
@@ -382,7 +382,7 @@ async function openNewProduct() {
 function onProductSaved({ product, grnQty }) {
   showProductModal.value = false
   // Cache so searchProducts returns it for label display
-  newProductsCache[product.id] = { ...product, name: product.part_number || product.name, sub: product.name }
+  newProductsCache[product.id] = { ...product, name: product.name, sub: product.part_number }
   items.push({
     product_id:       product.id,
     product_name:     product.name,

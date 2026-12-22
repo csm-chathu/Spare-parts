@@ -10,10 +10,12 @@
     <div class="card p-0 overflow-hidden">
       <table class="w-full">
         <thead class="bg-gray-50 border-b"><tr>
-          <th class="table-th">Name</th>
+          <th class="table-th cursor-pointer select-none hover:text-gray-900" @click="setSort('name')">Name{{ arrow('name') }}</th>
           <th class="table-th">Phone</th><th class="table-th">Vehicle No.</th>
-          <th class="table-th">Sales</th>
-          <th class="table-th text-right">Paid</th><th class="table-th text-right">Outstanding</th><th class="table-th">Actions</th>
+          <th class="table-th cursor-pointer select-none hover:text-gray-900" @click="setSort('sales')">Sales{{ arrow('sales') }}</th>
+          <th class="table-th text-right cursor-pointer select-none hover:text-gray-900" @click="setSort('paid')">Paid{{ arrow('paid') }}</th>
+          <th class="table-th text-right cursor-pointer select-none hover:text-gray-900" @click="setSort('outstanding')">Outstanding{{ arrow('outstanding') }}</th>
+          <th class="table-th">Actions</th>
         </tr></thead>
         <tbody class="divide-y divide-gray-100">
           <tr v-for="c in customers.data" :key="c.id" class="hover:bg-gray-50">
@@ -331,6 +333,14 @@ import PaymentReceipt from '../components/PaymentReceipt.vue'
 
 const customers = ref({ data: [] })
 const search    = ref(''); const page = ref(1)
+// Highest outstanding first by default; click a heading to sort by it, click again to reverse
+const sortKey = ref('outstanding'); const sortDir = ref('desc')
+const arrow = (k) => sortKey.value === k ? (sortDir.value === 'asc' ? ' ▲' : ' ▼') : ''
+function setSort(k) {
+  if (sortKey.value === k) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+  else { sortKey.value = k; sortDir.value = k === 'name' ? 'asc' : 'desc' }
+  page.value = 1; fetch()
+}
 const showModal = ref(false); const editing = ref(null)
 const saving    = ref(false); const error   = ref('')
 
@@ -389,7 +399,7 @@ let debounceTimer = null
 function debouncedFetch() { clearTimeout(debounceTimer); debounceTimer = setTimeout(() => { page.value=1; fetch() }, 400) }
 
 async function fetch() {
-  const { data } = await axios.get('/api/customers', { params: { page: page.value, search: search.value } })
+  const { data } = await axios.get('/api/customers', { params: { page: page.value, search: search.value, sort: sortKey.value, dir: sortDir.value } })
   customers.value = data
 }
 
