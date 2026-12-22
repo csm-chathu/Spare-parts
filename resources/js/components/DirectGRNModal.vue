@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-[200] flex items-start justify-center bg-black/40 overflow-y-auto py-8">
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-7xl mx-4">
+    <div class="fixed inset-0 z-[200] flex items-start justify-center bg-black/40 overflow-y-auto py-4">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-[96vw] mx-4 min-h-[calc(100vh-2rem)] flex flex-col">
 
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b">
@@ -31,10 +31,10 @@
           <button @click="holdRestored = false" class="ml-auto text-amber-500 hover:text-amber-700 text-xs">Dismiss</button>
         </div>
 
-        <div class="p-6 flex gap-6 min-h-0">
+        <div class="p-6 flex gap-6 min-h-0 flex-1">
 
           <!-- Left: GRN details -->
-          <div class="w-72 flex-shrink-0 space-y-4">
+          <div class="w-80 flex-shrink-0 space-y-4">
             <div v-if="!lockedSupplierId">
               <label class="form-label">Supplier *</label>
               <SearchableSelect v-model="form.supplier_id" :options="suppliers" placeholder="Search supplier…" />
@@ -101,11 +101,11 @@
               </div>
             </div>
             <div class="overflow-auto flex-1">
-              <table class="min-w-full text-sm border rounded-lg overflow-hidden">
+              <table class="min-w-full text-base border rounded-lg overflow-hidden">
                 <thead class="bg-gray-50">
                   <tr>
-                    <th class="px-3 py-2 text-left w-52">Product</th>
-                    <th class="px-3 py-2 text-left w-24">Batch No.</th>
+                    <th class="px-3 py-2 text-left w-[28rem]">Product</th>
+                    <th class="px-3 py-2 text-left w-36">Batch No.</th>
                     <th class="px-3 py-2 text-right w-28">Qty</th>
                     <th class="px-3 py-2 text-right w-32">Selling Price</th>
                     <th class="px-3 py-2 text-right w-24">

@@ -149,6 +149,64 @@ class ReportController extends Controller
             ->whereBetween(DB::raw('DATE(purchased_at)'), [$from, $to])
             ->selectRaw('COUNT(*) as count, COALESCE(SUM(total), 0) as total')->first();
 
+        $paid = fn($r) => $r->each(fn($s) => $s->paid = min((float) $s->amount_paid, (float) $s->total));
+        $saleCols = ['id', 'invoice_number', 'customer_id', 'sold_at', 'payment_method', 'payment_status', 'total', 'amount_paid'];
+        $salesRows = $paid((clone $period)->with('customer:id,name')->orderByDesc('sold_at')->limit(500)->get($saleCols));
+        $pendingRows = $paid((clone $period)->due()->with('customer:id,name')->orderBy('sold_at')->limit(500)->get($saleCols));
+
+        $returnRows = SaleReturn::query()->tap($branch)
+            ->whereBetween(DB::raw('DATE(created_at)'), [$from, $to])
+            ->with(['sale:id,invoice_number', 'customer:id,name'])
+            ->latest()->limit(500)
+            ->get(['id', 'return_number', 'sale_id', 'customer_id', 'created_at', 'refund_method', 'total']);
+
+        $purchaseRows = Purchase::query()->tap($branch)->where('status', '!=', 'cancelled')
+            ->whereBetween(DB::raw('DATE(purchased_at)'), [$from, $to])
+            ->with('supplier:id,name')->orderByDesc('purchased_at')->limit(500)
+            ->get(['id', 'purchase_number', 'supplier_id', 'purchased_at', 'status', 'payment_method', 'total']);
+
+        $expenseQuery = Expense::query()->tap($branch)->whereBetween('expense_date', [$from, $to]);
+        $expenses = (clone $expenseQuery)->selectRaw('COUNT(*) as count, COALESCE(SUM(amount), 0) as total')->first();
+        $expenseRows = (clone $expenseQuery)->orderByDesc('expense_date')->limit(500)
+            ->get(['id', 'expense_date', 'category', 'description', 'payment_method', 'amount']);
+
+        // ── Cash in the drawer: only cash coming in and going out ──
+        $cashSales = (float) (clone $period)->where('payment_method', 'cash')->sum(DB::raw('LEAST(amount_paid, total)'));
+
+        // Add Payment receipts for invoices from outside this period (this period's own are already in the line above)
+        $cashAccountId = \App\Models\Account::where('code', '1000')->value('id');
+        $cashLater = (float) DB::table('journal_entries as je')
+            ->join('journal_entry_lines as l', 'l.journal_entry_id', '=', 'je.id')
+            ->join('sales', 'sales.id', '=', 'je.reference_id')
+            ->where('je.reference_type', 'CustomerPayment')->where('je.status', 'posted')->whereNull('je.deleted_at')
+            ->whereBetween('je.entry_date', [$from, $to])
+            ->whereNotBetween(DB::raw('DATE(sales.sold_at)'), [$from, $to])
+            ->when(!$user->isAdmin(), fn($q) => $q->where('je.branch_id', $user->branch_id))
+            ->where('l.account_id', $cashAccountId)
+            ->sum('l.debit');
+
+        $cashExpenses  = (float) (clone $expenseQuery)->where('payment_method', 'cash')->sum('amount');
+        $cashPurchases = (float) Purchase::query()->tap($branch)->where('status', '!=', 'cancelled')->where('payment_method', 'cash')
+            ->whereBetween(DB::raw('DATE(purchased_at)'), [$from, $to])->sum('total');
+        $cashSupplier  = (float) SupplierPayment::query()->tap($branch)->where('payment_method', 'cash')
+            ->whereBetween('payment_date', [$from, $to])->sum('amount');
+        $cashRefunds   = (float) SaleReturn::query()->tap($branch)->where('refund_method', 'cash')
+            ->whereBetween(DB::raw('DATE(created_at)'), [$from, $to])->sum('total');
+        $cashSalaries  = (float) SalaryPayment::query()->tap($branch)->where('payment_method', 'cash')->where('status', 'paid')
+            ->whereBetween('payment_date', [$from, $to])->sum('net_salary');
+
+        $cashLines = [
+            ['label' => 'Cash received on this period\'s invoices', 'in' => $cashSales,  'out' => 0],
+            ['label' => 'Cash payments received for earlier invoices', 'in' => $cashLater, 'out' => 0],
+            ['label' => 'Cash expenses',          'in' => 0, 'out' => $cashExpenses],
+            ['label' => 'Cash purchases',         'in' => 0, 'out' => $cashPurchases],
+            ['label' => 'Cash paid to suppliers', 'in' => 0, 'out' => $cashSupplier],
+            ['label' => 'Cash refunds on returns', 'in' => 0, 'out' => $cashRefunds],
+            ['label' => 'Cash salaries',          'in' => 0, 'out' => $cashSalaries],
+        ];
+        $cashIn  = round(collect($cashLines)->sum('in'), 2);
+        $cashOut = round(collect($cashLines)->sum('out'), 2);
+
         // Everything customers still owe, whatever the date
         $owed = Sale::query()->due()->tap($branch)
             ->leftJoin('customers', 'customers.id', '=', 'sales.customer_id')
@@ -166,10 +224,16 @@ class ReportController extends Controller
             'returns'   => $returns,
             'purchases' => $purchases,
             'net_sales' => round($sales->total - $returns->total, 2),
+            'expenses'  => $expenses,
+            'cash'      => ['in' => $cashIn, 'out' => $cashOut, 'total' => round($cashIn - $cashOut, 2), 'lines' => $cashLines],
+            'rows'      => [
+                'sales' => $salesRows, 'pending' => $pendingRows, 'returns' => $returnRows,
+                'purchases' => $purchaseRows, 'expenses' => $expenseRows,
+            ],
             'customer_outstanding' => [
                 'total'     => round($owed->sum('outstanding'), 2),
                 'customers' => $owed->whereNotNull('customer_id')->count(),
-                'rows'      => $owed->take(15)->values(),
+                'rows'      => $owed->take(50)->values(),
             ],
         ]);
     }

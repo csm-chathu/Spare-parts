@@ -53,74 +53,51 @@
     <div v-if="activeTab === 'summary'" class="space-y-4">
       <div v-if="loading.summary" class="py-16 text-center text-gray-400">Loading…</div>
       <template v-else-if="summary">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <button v-for="t in tilesTop" :key="t.id" type="button" @click="tile = t.id"
+            class="card text-center transition hover:shadow-md" :class="tile === t.id ? 'ring-2 ring-blue-500' : ''">
+            <p class="text-xs text-gray-500 uppercase tracking-wide">{{ t.label }}</p>
+            <p class="text-2xl font-bold mt-1" :class="t.color">{{ fmt(t.value) }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ t.sub }}</p>
+          </button>
+        </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div class="card text-center">
-            <p class="text-xs text-gray-500 uppercase tracking-wide">Sales</p>
-            <p class="text-2xl font-bold text-emerald-600 mt-1">{{ fmt(summary.sales.total) }}</p>
-            <p class="text-xs text-gray-400 mt-1">{{ summary.sales.count }} invoices</p>
-          </div>
-          <div class="card text-center">
-            <p class="text-xs text-gray-500 uppercase tracking-wide">Returned</p>
-            <p class="text-2xl font-bold text-red-500 mt-1">{{ fmt(summary.returns.total) }}</p>
-            <p class="text-xs text-gray-400 mt-1">{{ summary.returns.count }} returns</p>
-          </div>
-          <div class="card text-center">
-            <p class="text-xs text-gray-500 uppercase tracking-wide">Net Sales</p>
-            <p class="text-2xl font-bold text-gray-800 mt-1">{{ fmt(summary.net_sales) }}</p>
-            <p class="text-xs text-gray-400 mt-1">Sales − returns</p>
-          </div>
-          <div class="card text-center">
-            <p class="text-xs text-gray-500 uppercase tracking-wide">Purchases</p>
-            <p class="text-2xl font-bold text-indigo-600 mt-1">{{ fmt(summary.purchases.total) }}</p>
-            <p class="text-xs text-gray-400 mt-1">{{ summary.purchases.count }} purchases</p>
-          </div>
+          <button v-for="t in tilesBottom" :key="t.id" type="button" @click="tile = t.id"
+            class="card text-center transition hover:shadow-md"
+            :class="[tile === t.id ? 'ring-2 ring-blue-500' : '', t.id === 'cash' ? '!bg-gray-900' : '']">
+            <p class="text-xs uppercase tracking-wide" :class="t.id === 'cash' ? 'text-gray-300' : 'text-gray-500'">{{ t.label }}</p>
+            <p class="text-2xl font-bold mt-1" :class="t.color">{{ fmt(t.value) }}</p>
+            <p class="text-xs mt-1" :class="t.id === 'cash' ? 'text-gray-400' : 'text-gray-400'">{{ t.sub }}</p>
+          </button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="card text-center">
-            <p class="text-xs text-gray-500 uppercase tracking-wide">Collected</p>
-            <p class="text-2xl font-bold text-blue-600 mt-1">{{ fmt(summary.sales.collected) }}</p>
-            <p class="text-xs text-gray-400 mt-1">Paid on this period's invoices</p>
-          </div>
-          <div class="card text-center">
-            <p class="text-xs text-gray-500 uppercase tracking-wide">Pending</p>
-            <p class="text-2xl font-bold text-amber-500 mt-1">{{ fmt(summary.pending.amount) }}</p>
-            <p class="text-xs text-gray-400 mt-1">{{ summary.pending.count }} unpaid invoices from this period</p>
-          </div>
-          <div class="card text-center">
-            <p class="text-xs text-gray-500 uppercase tracking-wide">Customer Outstanding</p>
-            <p class="text-2xl font-bold text-orange-500 mt-1">{{ fmt(summary.customer_outstanding.total) }}</p>
-            <p class="text-xs text-gray-400 mt-1">All dates · {{ summary.customer_outstanding.customers }} customers</p>
-          </div>
-        </div>
-
-        <div class="card p-0 overflow-hidden">
+        <div v-if="detail" class="card p-0 overflow-hidden">
           <div class="px-5 py-3 border-b bg-gray-50">
-            <h4 class="font-semibold text-gray-700 text-sm">Customers who owe money</h4>
+            <h4 class="font-semibold text-gray-700 text-sm">{{ detail.title }}</h4>
+            <p v-if="detail.note" class="text-xs text-gray-400 mt-0.5">{{ detail.note }}</p>
           </div>
-          <table class="w-full text-sm">
-            <thead class="bg-gray-50 border-b">
-              <tr>
-                <th class="table-th">Customer</th>
-                <th class="table-th">Phone</th>
-                <th class="table-th text-right">Unpaid invoices</th>
-                <th class="table-th text-right">Outstanding</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-              <tr v-if="!summary.customer_outstanding.rows.length">
-                <td colspan="4" class="table-td text-center text-gray-400">Nobody owes anything</td>
-              </tr>
-              <tr v-for="r in summary.customer_outstanding.rows" :key="r.customer_id ?? 'walkin'" class="hover:bg-gray-50">
-                <td class="table-td font-medium">{{ r.name ?? 'Walk-in' }}</td>
-                <td class="table-td text-gray-500">{{ r.phone ?? '—' }}</td>
-                <td class="table-td text-right">{{ r.invoices }}</td>
-                <td class="table-td text-right font-bold text-red-600">{{ fmt(r.outstanding) }}</td>
-              </tr>
-            </tbody>
-          </table>
-          <p v-if="summary.customer_outstanding.customers > summary.customer_outstanding.rows.length"
-            class="px-5 py-2 text-xs text-gray-400 border-t">Top {{ summary.customer_outstanding.rows.length }} shown. See the Customers page for everyone.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 border-b">
+                <tr>
+                  <th v-for="c in detail.cols" :key="c.label" class="table-th" :class="c.right ? 'text-right' : ''">{{ c.label }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr v-if="!detail.rows.length">
+                  <td :colspan="detail.cols.length" class="table-td text-center text-gray-400">Nothing to show</td>
+                </tr>
+                <tr v-for="(r, i) in detail.rows" :key="i" class="hover:bg-gray-50" :class="r._bold ? 'font-bold bg-gray-50' : ''">
+                  <td v-for="c in detail.cols" :key="c.label" class="table-td" :class="[c.right ? 'text-right' : '', c.cls ?? '']">
+                    <RouterLink v-if="c.type === 'sale' && r._saleId" :to="`/sales/${r._saleId}`" class="text-blue-600 hover:underline font-mono text-xs">{{ r[c.k] }}</RouterLink>
+                    <template v-else-if="c.type === 'money'">{{ r[c.k] === '' || r[c.k] == null ? '' : fmt(r[c.k]) }}</template>
+                    <template v-else-if="c.type === 'date'">{{ fmtDate(r[c.k]) }}</template>
+                    <template v-else>{{ r[c.k] ?? '—' }}</template>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </template>
     </div>
@@ -716,7 +693,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import axios from 'axios'
 import {
@@ -789,6 +766,87 @@ const activeTab = ref('summary')
 // ── data ────────────────────────────────────────────────────
 const loading     = reactive({})
 const summary     = ref(null)
+const tile        = ref('sales')   // which summary tile's details are shown underneath
+
+const tilesTop = computed(() => {
+  const x = summary.value
+  return [
+    { id: 'sales',     label: 'Sales',     value: x.sales.total,     color: 'text-emerald-600', sub: `${x.sales.count} invoices` },
+    { id: 'returns',   label: 'Returned',  value: x.returns.total,   color: 'text-red-500',     sub: `${x.returns.count} returns` },
+    { id: 'net',       label: 'Net Sales', value: x.net_sales,       color: 'text-gray-800',    sub: 'Sales − returns' },
+    { id: 'purchases', label: 'Purchases', value: x.purchases.total, color: 'text-indigo-600',  sub: `${x.purchases.count} purchases` },
+    { id: 'expenses',  label: 'Expenses',  value: x.expenses.total,  color: 'text-rose-600',    sub: `${x.expenses.count} expenses` },
+  ]
+})
+const tilesBottom = computed(() => {
+  const x = summary.value
+  return [
+    { id: 'cash',        label: 'Cash in Hand',         value: x.cash.total,                 color: 'text-green-400',  sub: 'Cash in − cash out, this period' },
+    { id: 'collected',   label: 'Collected',            value: x.sales.collected,            color: 'text-blue-600',   sub: "Paid on this period's invoices" },
+    { id: 'pending',     label: 'Pending',              value: x.pending.amount,             color: 'text-amber-500',  sub: `${x.pending.count} unpaid invoices from this period` },
+    { id: 'outstanding', label: 'Customer Outstanding', value: x.customer_outstanding.total, color: 'text-orange-500', sub: `All dates · ${x.customer_outstanding.customers} customers` },
+  ]
+})
+
+const saleRow = (r) => ({ ...r, _saleId: r.id, customer_name: r.customer?.name ?? 'Walk-in', balance: Math.max(0, r.total - r.paid) })
+const saleCols = [
+  { k: 'invoice_number', label: 'Invoice', type: 'sale' }, { k: 'customer_name', label: 'Customer' },
+  { k: 'sold_at', label: 'Date', type: 'date' }, { k: 'payment_method', label: 'Method', cls: 'capitalize' },
+  { k: 'payment_status', label: 'Status', cls: 'capitalize' },
+  { k: 'total', label: 'Total', type: 'money', right: true }, { k: 'paid', label: 'Paid', type: 'money', right: true },
+]
+
+const detail = computed(() => {
+  const x = summary.value
+  if (!x) return null
+  switch (tile.value) {
+    case 'sales':
+      return { title: 'Sales invoices', cols: saleCols, rows: x.rows.sales.map(saleRow) }
+    case 'collected':
+      return { title: "Collected on this period's invoices", cols: saleCols, rows: x.rows.sales.map(saleRow).filter(r => r.paid > 0) }
+    case 'pending':
+      return { title: 'Unpaid invoices from this period',
+        cols: [...saleCols, { k: 'balance', label: 'Balance', type: 'money', right: true, cls: 'font-bold text-red-600' }],
+        rows: x.rows.pending.map(saleRow) }
+    case 'returns':
+      return { title: 'Returns', cols: [
+          { k: 'return_number', label: 'Return' }, { k: 'invoice', label: 'Invoice', type: 'sale' }, { k: 'customer_name', label: 'Customer' },
+          { k: 'created_at', label: 'Date', type: 'date' }, { k: 'refund_method', label: 'Refund', cls: 'capitalize' },
+          { k: 'total', label: 'Amount', type: 'money', right: true } ],
+        rows: x.rows.returns.map(r => ({ ...r, invoice: r.sale?.invoice_number, _saleId: r.sale_id, customer_name: r.customer?.name ?? 'Walk-in' })) }
+    case 'net':
+      return { title: 'Net sales', cols: [{ k: 'label', label: 'Item' }, { k: 'amount', label: 'Amount', type: 'money', right: true }],
+        rows: [
+          { label: 'Sales', amount: x.sales.total }, { label: 'Returns', amount: -x.returns.total },
+          { label: 'Net sales', amount: x.net_sales, _bold: true } ] }
+    case 'purchases':
+      return { title: 'Purchases', cols: [
+          { k: 'purchase_number', label: 'Purchase' }, { k: 'supplier_name', label: 'Supplier' }, { k: 'purchased_at', label: 'Date', type: 'date' },
+          { k: 'status', label: 'Status', cls: 'capitalize' }, { k: 'payment_method', label: 'Payment', cls: 'capitalize' },
+          { k: 'total', label: 'Total', type: 'money', right: true } ],
+        rows: x.rows.purchases.map(r => ({ ...r, supplier_name: r.supplier?.name ?? '—' })) }
+    case 'expenses':
+      return { title: 'Expenses', cols: [
+          { k: 'expense_date', label: 'Date', type: 'date' }, { k: 'category', label: 'Category', cls: 'capitalize' },
+          { k: 'description', label: 'Description' }, { k: 'payment_method', label: 'Payment', cls: 'capitalize' },
+          { k: 'amount', label: 'Amount', type: 'money', right: true } ],
+        rows: x.rows.expenses }
+    case 'cash':
+      return { title: 'Cash in hand', note: 'Cash only. Card, bank and cheque payments are not counted, and any opening cash float is not included.',
+        cols: [{ k: 'label', label: 'Item' }, { k: 'in', label: 'Cash in', type: 'money', right: true, cls: 'text-emerald-600' },
+               { k: 'out', label: 'Cash out', type: 'money', right: true, cls: 'text-red-600' }],
+        rows: [
+          ...x.cash.lines.map(l => ({ label: l.label, in: l.in || '', out: l.out || '' })),
+          { label: 'Total', in: x.cash.in, out: x.cash.out, _bold: true },
+          { label: 'Cash in hand (in − out)', in: x.cash.total, out: '', _bold: true } ] }
+    case 'outstanding':
+      return { title: 'Customers who owe money (all dates)', cols: [
+          { k: 'name', label: 'Customer' }, { k: 'phone', label: 'Phone' }, { k: 'invoices', label: 'Unpaid invoices', right: true },
+          { k: 'outstanding', label: 'Outstanding', type: 'money', right: true, cls: 'font-bold text-red-600' } ],
+        rows: x.customer_outstanding.rows.map(r => ({ ...r, name: r.name ?? 'Walk-in' })) }
+  }
+  return null
+})
 const sales       = ref(null)
 const purchases   = ref(null)
 const inventory   = ref(null)
