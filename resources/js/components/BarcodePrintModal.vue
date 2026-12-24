@@ -37,6 +37,7 @@
           <div class="flex items-center gap-2">
             <label class="text-gray-500 text-xs font-medium">Qty</label>
             <input type="number" v-model.number="qty" min="1" max="200"
+              @focus="$event.target.select()" @click="$event.target.select()"
               class="w-16 border border-gray-300 rounded px-2 py-1 text-xs text-center focus:outline-none focus:ring-1 focus:ring-blue-300
                      [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
           </div>
