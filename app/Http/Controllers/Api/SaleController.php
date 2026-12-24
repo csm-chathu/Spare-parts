@@ -322,6 +322,28 @@ class SaleController extends Controller
     }
 
     /** Money received from a customer: pays off their oldest unpaid invoices first */
+    public function customerDueInvoices(Request $request, Customer $customer)
+    {
+        $this->authorizeBranch($customer->branch_id);
+        $user = $request->user();
+
+        return Sale::due()
+            ->where('customer_id', $customer->id)
+            ->when(!$user->isAdmin(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->orderBy('sold_at')->orderBy('id')
+            ->get(['id', 'invoice_number', 'sold_at', 'total', 'amount_paid'])
+            ->map(fn($s) => [
+                'id'             => $s->id,
+                'invoice_number' => $s->invoice_number,
+                'sold_at'        => $s->sold_at,
+                'total'          => (float) $s->total,
+                'amount_paid'    => (float) $s->amount_paid,
+                'balance'        => round(max(0, $s->total - $s->amount_paid), 2),
+            ])
+            ->filter(fn($s) => $s['balance'] > 0.001)
+            ->values();
+    }
+
     public function customerPayment(Request $request, Customer $customer)
     {
         $this->authorizeBranch($customer->branch_id);
@@ -330,6 +352,8 @@ class SaleController extends Controller
             'payment_method' => 'required|in:cash,card,bank_transfer,cheque,other',
             'amount'         => 'required|numeric|min:0.01',
             'notes'          => 'nullable|string|max:1000',
+            'sale_ids'       => 'nullable|array',
+            'sale_ids.*'     => 'integer',
         ]);
         $user = $request->user();
 
@@ -337,6 +361,8 @@ class SaleController extends Controller
         try {
             $sales = Sale::due()
                 ->where('customer_id', $customer->id)
+                // Optional: only settle the invoices the cashier picked (otherwise oldest first)
+                ->when(!empty($data['sale_ids']), fn($q) => $q->whereIn('id', $data['sale_ids']))
                 ->when(!$user->isAdmin(), fn($q) => $q->where('branch_id', $user->branch_id))
                 ->orderBy('sold_at')->orderBy('id')
                 ->lockForUpdate()
@@ -345,7 +371,9 @@ class SaleController extends Controller
             $left        = round((float) $data['amount'], 2);
             $outstanding = round($sales->sum(fn($s) => max(0, $s->total - $s->amount_paid)), 2);
             if ($left > $outstanding + 0.001) {
-                throw new \Exception("Amount is more than the outstanding balance (LKR {$outstanding}).");
+                throw new \Exception(empty($data['sale_ids'])
+                    ? "Amount is more than the outstanding balance (LKR {$outstanding})."
+                    : "Amount is more than the selected invoices' balance (LKR {$outstanding}).");
             }
 
             $receivable  = Account::where('code', '1100')->first();

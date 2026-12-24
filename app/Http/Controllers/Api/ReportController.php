@@ -186,8 +186,6 @@ class ReportController extends Controller
             ->sum('l.debit');
 
         $cashExpenses  = (float) (clone $expenseQuery)->where('payment_method', 'cash')->sum('amount');
-        $cashPurchases = (float) Purchase::query()->tap($branch)->where('status', '!=', 'cancelled')->where('payment_method', 'cash')
-            ->whereBetween(DB::raw('DATE(purchased_at)'), [$from, $to])->sum('total');
         $cashSupplier  = (float) SupplierPayment::query()->tap($branch)->where('payment_method', 'cash')
             ->whereBetween('payment_date', [$from, $to])->sum('amount');
         $cashRefunds   = (float) SaleReturn::query()->tap($branch)->where('refund_method', 'cash')
@@ -199,7 +197,6 @@ class ReportController extends Controller
             ['label' => 'Cash received on this period\'s invoices', 'in' => $cashSales,  'out' => 0],
             ['label' => 'Cash payments received for earlier invoices', 'in' => $cashLater, 'out' => 0],
             ['label' => 'Cash expenses',          'in' => 0, 'out' => $cashExpenses],
-            ['label' => 'Cash purchases',         'in' => 0, 'out' => $cashPurchases],
             ['label' => 'Cash paid to suppliers', 'in' => 0, 'out' => $cashSupplier],
             ['label' => 'Cash refunds on returns', 'in' => 0, 'out' => $cashRefunds],
             ['label' => 'Cash salaries',          'in' => 0, 'out' => $cashSalaries],

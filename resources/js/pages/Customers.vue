@@ -238,7 +238,27 @@
           <label class="form-label">Notes</label>
           <input v-model="payment.notes" class="form-input" />
         </div>
-        <p class="text-xs text-gray-400">The oldest unpaid invoices are paid off first.</p>
+        <div>
+          <label class="form-label">Apply to</label>
+          <div class="flex gap-2 mb-2">
+            <button type="button" @click="setPayMode('auto')" class="px-3 py-1 rounded-lg text-xs font-medium border"
+              :class="payMode==='auto' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300'">Oldest first</button>
+            <button type="button" @click="setPayMode('pick')" class="px-3 py-1 rounded-lg text-xs font-medium border"
+              :class="payMode==='pick' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300'">Choose invoices</button>
+          </div>
+          <div v-if="payMode==='pick'" class="border border-gray-200 rounded-lg max-h-48 overflow-auto divide-y">
+            <p v-if="dueLoading" class="px-3 py-2 text-xs text-gray-400">Loading invoices…</p>
+            <label v-for="inv in dueInvoices" :key="inv.id" class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-gray-50">
+              <input type="checkbox" :value="inv.id" v-model="payment.sale_ids" @change="syncPickedAmount" class="rounded text-blue-600" />
+              <span class="font-mono text-xs text-blue-700">{{ inv.invoice_number }}</span>
+              <span class="text-xs text-gray-400">{{ new Date(inv.sold_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) }}</span>
+              <span class="ml-auto font-semibold text-red-600">{{ lkr(inv.balance) }}</span>
+            </label>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">
+            {{ payMode==='auto' ? 'The oldest unpaid invoices are paid off first.' : 'Payment is applied to the ticked invoices only, oldest first. Selected balance: LKR ' + lkr(pickedBalance) }}
+          </p>
+        </div>
         <p v-if="payError" class="text-sm text-red-600">{{ payError }}</p>
         <div class="flex justify-end gap-3">
           <button type="button" @click="payCustomer=null" class="btn-secondary">Cancel</button>
@@ -325,7 +345,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import axios from 'axios'
 import { PlusIcon, PencilSquareIcon, TrashIcon, BanknotesIcon } from '@heroicons/vue/24/outline'
 import { fmtDate } from '../utils/date.js'
@@ -356,7 +376,11 @@ function lkr(v) {
 
 // Add payment modal
 const payCustomer = ref(null)
-const payment     = reactive({ amount: 0, payment_method: 'cash', notes: '' })
+const payment     = reactive({ amount: 0, payment_method: 'cash', notes: '', sale_ids: [] })
+const payMode     = ref('auto')
+const dueInvoices = ref([])
+const dueLoading  = ref(false)
+const pickedBalance = computed(() => dueInvoices.value.filter(i => payment.sale_ids.includes(i.id)).reduce((s, i) => s + i.balance, 0))
 const paying      = ref(false)
 const receipt     = ref(null)
 const payError    = ref('')
@@ -364,13 +388,39 @@ const payError    = ref('')
 function openPayment(c) {
   payCustomer.value = c
   payError.value    = ''
-  Object.assign(payment, { amount: Number(Number(c.outstanding_amount).toFixed(2)), payment_method: 'cash', notes: '' })
+  payMode.value     = 'auto'
+  dueInvoices.value = []
+  Object.assign(payment, { amount: Number(Number(c.outstanding_amount).toFixed(2)), payment_method: 'cash', notes: '', sale_ids: [] })
 }
 
+async function setPayMode(mode) {
+  payMode.value = mode
+  if (mode === 'auto') {
+    payment.sale_ids = []
+    payment.amount = Number(Number(payCustomer.value.outstanding_amount).toFixed(2))
+    return
+  }
+  if (!dueInvoices.value.length) {
+    dueLoading.value = true
+    try {
+      const { data } = await axios.get(`/api/customers/${payCustomer.value.id}/due-invoices`)
+      dueInvoices.value = data
+    } finally { dueLoading.value = false }
+  }
+  payment.sale_ids = []
+  payment.amount = 0
+}
+
+// Picking invoices fills the amount with their combined balance (still editable for a part payment)
+function syncPickedAmount() { payment.amount = Number(pickedBalance.value.toFixed(2)) }
+
 async function savePayment() {
+  if (payMode.value === 'pick' && !payment.sale_ids.length) { payError.value = 'Tick at least one invoice.'; return }
   paying.value = true; payError.value = ''
   try {
-    const { data } = await axios.post(`/api/customers/${payCustomer.value.id}/payments`, payment)
+    const { data } = await axios.post(`/api/customers/${payCustomer.value.id}/payments`, {
+      ...payment, sale_ids: payMode.value === 'pick' ? payment.sale_ids : [],
+    })
     receipt.value = data
     payCustomer.value = null
     fetch()

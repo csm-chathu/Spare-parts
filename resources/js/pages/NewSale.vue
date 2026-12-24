@@ -997,13 +997,16 @@ async function qsSubmit() {
         quantity: i.quantity, unit_price: i.unit_price, our_price: i.our_price || null, discount: i.discount,
       })),
     })
-    // Open receipt in new tab so main cart is untouched
-    window.open(`/sales/${data.id}?print=1`, '_blank')
     // Reset quick sale
     qsForm.items = []; qsForm.customer_id = ''; qsForm.discount = 0
     qsForm.payment_method = 'cash'; qsForm.payment_status = 'paid'; qsForm.amount_paid = 0
     qsAmtDisplay.value = '0'
     showQuickSale.value = false
+    // Print the receipt. The desktop app blocks pop-up windows (and a pop-up blocked by the browser returns null),
+    // so open the receipt page in this window instead. The main cart is saved locally and is restored on return.
+    const receiptUrl = `/sales/${data.id}?print=1`
+    const popup = window.electronAPI ? null : window.open(receiptUrl, '_blank')
+    if (!popup) router.push(receiptUrl)
   } catch (e) {
     qsError.value = e.response?.data?.message
       ?? Object.values(e.response?.data?.errors ?? {}).flat().join(', ')
